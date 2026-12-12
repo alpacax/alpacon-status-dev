@@ -4,21 +4,21 @@
     "url": "https://dev.alpacon.io/",
     "icon": "https://icons.duckduckgo.com/ip3/dev.alpacon.io.ico",
     "slug": "alpacon",
-    "status": "down",
+    "status": "up",
     "uptime": "99.99%",
-    "uptimeDay": "99.98%",
-    "uptimeWeek": "100.00%",
-    "uptimeMonth": "100.00%",
+    "uptimeDay": "99.74%",
+    "uptimeWeek": "99.96%",
+    "uptimeMonth": "99.99%",
     "uptimeYear": "99.99%",
-    "time": 1028,
-    "timeDay": 1236,
-    "timeWeek": 1817,
-    "timeMonth": 2054,
-    "timeYear": 1028,
+    "time": 1033,
+    "timeDay": 1599,
+    "timeWeek": 1874,
+    "timeMonth": 2062,
+    "timeYear": 1033,
     "dailyMinutesDown": {
       "2026-04-13": 31,
       "2026-06-02": 7,
-      "2026-12-12": 0
+      "2026-12-12": 4
     }
   },
   {
@@ -26,22 +26,22 @@
     "url": "https://dev.alpacon.io/api/",
     "icon": "https://icons.duckduckgo.com/ip3/dev.alpacon.io.ico",
     "slug": "alpacon-api",
-    "status": "down",
+    "status": "up",
     "uptime": "99.96%",
-    "uptimeDay": "99.99%",
-    "uptimeWeek": "100.00%",
-    "uptimeMonth": "100.00%",
+    "uptimeDay": "99.75%",
+    "uptimeWeek": "99.96%",
+    "uptimeMonth": "99.99%",
     "uptimeYear": "99.96%",
     "time": 327,
-    "timeDay": 438,
-    "timeWeek": 349,
-    "timeMonth": 373,
+    "timeDay": 401,
+    "timeWeek": 347,
+    "timeMonth": 372,
     "timeYear": 327,
     "dailyMinutesDown": {
       "2026-04-15": 80,
       "2026-04-16": 62,
       "2026-06-02": 2,
-      "2026-12-12": 0
+      "2026-12-12": 4
     }
   },
   {
