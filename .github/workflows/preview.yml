@@ -1,0 +1,155 @@
+name: Preview status
+on:
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: Branch, tag or commit in alpacax/alpacon-status
+        required: true
+        default: feat/status-page
+      sample:
+        description: Recorded example
+        type: choice
+        options: [none, up.json, outage.json, planned.json, stale.json, selected.json]
+        default: none
+  workflow_run:
+    workflows: ["Static Site CI"]
+    types: [completed]
+    branches: [master]
+
+permissions: {}
+concurrency:
+  group: next-preview
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          ref: gh-pages
+          fetch-depth: 0
+          persist-credentials: false
+          path: history
+      - name: Restore the last preview selection after a site rebuild
+        id: settings
+        working-directory: history
+        env:
+          REF: ${{ inputs.ref }}
+          SAMPLE: ${{ inputs.sample }}
+        run: |
+          if [[ -z "$REF" ]]; then
+            last=$(git log -1 --format=%H --diff-filter=AM -- next/preview.json)
+            if [[ -n "$last" ]]; then
+              REF=$(git show "$last:next/preview.json" | jq -er .ref)
+              SAMPLE=$(git show "$last:next/preview.json" | jq -er .sample)
+            else
+              REF=feat/status-page
+              SAMPLE=none
+            fi
+          fi
+          [[ "$REF" =~ ^[a-zA-Z0-9][a-zA-Z0-9._/-]*$ ]]
+          case "$SAMPLE" in
+            none|up.json|outage.json|planned.json|stale.json|selected.json) ;;
+            *) exit 1 ;;
+          esac
+          echo "ref=$REF" >> "$GITHUB_OUTPUT"
+          echo "sample=$SAMPLE" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          repository: alpacax/alpacon-status
+          ref: ${{ steps.settings.outputs.ref }}
+          persist-credentials: false
+          path: source
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: 24
+      - name: Build the preview
+        working-directory: source
+        env:
+          REF: ${{ steps.settings.outputs.ref }}
+          SAMPLE: ${{ steps.settings.outputs.sample }}
+          STATUS_URL: ${{ vars.STATUS_URL }}
+        run: |
+          if [[ "$SAMPLE" == none ]]; then
+            node scripts/build.js "$STATUS_URL"
+            code=$(curl -sS -o notices.json -w "%{http_code}" https://status.alpacax.com/notices.json)
+            case "$code" in
+              200)
+                jq -e 'type == "array"' notices.json
+                mv notices.json dist/
+                ;;
+              404) echo "The production site has no notice feed yet." ;;
+              *) echo "Cannot load notices (HTTP $code)"; exit 1 ;;
+            esac
+          else
+            node scripts/build.js https://example.org/v1/status.json
+          fi
+          node --input-type=module <<'JS'
+          import {readFileSync, writeFileSync, unlinkSync} from 'node:fs';
+          const {REF: ref, SAMPLE: sample} = process.env;
+          const save = (name, value) => writeFileSync('dist/' + name, JSON.stringify(value));
+          const read = name => readFileSync(name, 'utf8');
+          const path = 'dist/index.html';
+          let html = read(path).replace('<head>', '<head><meta name="robots" content="noindex">');
+          if (sample !== 'none') {
+            const {now, status, notices} = JSON.parse(read('test/examples/' + sample));
+            save('status.json', status);
+            save('notices.json', notices);
+            // Keep the example at its recorded time, including deliberately stale checks.
+            writeFileSync('dist/clock.js', 'export function serverTime(){return ' + Date.parse(now) + '}');
+            html = html.replace('https://example.org/v1/status.json', './status.json')
+                       .replace('https://example.org', '');
+          }
+          if (!html.includes('name="robots" content="noindex"')) throw Error('Missing noindex');
+          writeFileSync(path, html);
+          save('preview.json', {ref, sample});
+          unlinkSync('dist/CNAME');
+          unlinkSync('dist/404.html');
+          JS
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: preview
+          path: source/dist
+          if-no-files-found: error
+          retention-days: 1
+
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+      pages: write
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          ref: gh-pages
+          path: pages
+      - uses: actions/download-artifact@634f93cb2916e3fdff6788551b99b062d0335ce0 # v5
+        with:
+          name: preview
+          path: output
+      - name: Push the generated files
+        id: push
+        run: |
+          test -s output/index.html
+          test ! -L pages/next
+          rsync -a --delete --exclude=.git/ output/ pages/next/
+          cd pages
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -A -- next
+          if ! git diff --cached --quiet; then
+            git commit -m "Publish status preview" -- next
+            git push origin HEAD:gh-pages
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Request a Pages build
+        if: steps.push.outputs.changed == 'true' || github.event_name == 'workflow_dispatch' || github.run_attempt > 1
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api --method POST "repos/$GITHUB_REPOSITORY/pages/builds" --silent
