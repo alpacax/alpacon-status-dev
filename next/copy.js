@@ -7,10 +7,11 @@ export const copy = {
     plannedTitle: 'Planned maintenance in progress',
     partialTitle: "We can't check part of Alpacon right now",
     unknownTitle: "We can't check Alpacon right now",
-    unknownLine: "Our checks have stopped, so we don't know Alpacon's current state.",
+    unknownLine: "We can't load our checks, so we don't know Alpacon's current state.",
     rest: 'Everything else is working.',
     checked: 'Last checked',
     history: 'Last 90 days',
+    historyError: "We can't load the history right now.",
     select: 'Select a day to see what happened.',
     footer: 'Your servers keep running, even when Alpacon is down',
     help: "When the service is back, the agent on each server reconnects on its own. New sessions, commands and approvals wait until then. If it's urgent, use direct SSH or your cloud provider's console, if you kept them.",
@@ -37,6 +38,10 @@ export const copy = {
     none: 'Not measured',
     outageSome: 'Partial outage',
     ongoing: 'Ongoing outage',
+    previous: 'Previous day',
+    next: 'Next day',
+    noticeError: "We can't load maintenance and outage notices right now.",
+    measured: (date) => '(measured since ' + date + ')',
     zero: 'No downtime',
     duration: (m) => m + ' min down',
     missing: (m) => m + ' min not checked',
@@ -48,10 +53,11 @@ export const copy = {
     plannedTitle: '예정된 점검을 진행하고 있습니다',
     partialTitle: '일부 상태를 확인하지 못하고 있습니다',
     unknownTitle: '지금 상태를 확인하지 못하고 있습니다',
-    unknownLine: '저희 확인 작업이 멈춘 것이며, Alpacon의 상태는 알 수 없습니다.',
+    unknownLine: '확인 결과를 불러오지 못해 Alpacon의 지금 상태를 알 수 없습니다.',
     rest: '다른 기능은 정상입니다.',
     checked: '마지막 확인',
     history: '최근 90일',
+    historyError: '지금은 기록을 불러올 수 없습니다.',
     select: '날짜를 누르면 그날의 기록을 볼 수 있습니다.',
     footer: 'Alpacon이 멈춰도 고객님의 서버는 멈추지 않습니다',
     help: '서비스가 복구되면 서버의 에이전트가 자동으로 다시 연결합니다. 새 세션과 명령, 승인은 복구된 뒤에 처리됩니다. 급할 때는 따로 남겨 둔 SSH나 클라우드 콘솔로 접속하세요.',
@@ -78,6 +84,10 @@ export const copy = {
     none: '측정 전',
     outageSome: '일부 장애',
     ongoing: '진행 중인 장애',
+    previous: '이전 날짜',
+    next: '다음 날짜',
+    noticeError: '지금은 점검과 장애 공지를 불러올 수 없습니다.',
+    measured: (date) => '(' + date + '부터 측정)',
     note: '공지는 영어로 제공하며, 시각은 UTC입니다.',
     zero: '중단 없음',
     duration: (m) => m + '분 중단',
@@ -102,12 +112,14 @@ export function outageSubject(down, lang) {
   const names = down.map((id) => itemName(id, lang, true));
   const subject = names.length > 2 ? t.several : names.join(lang === 'en' ? ' and ' : ', ');
   if (region === 2) return subject;
-  return lang === 'en' ? subject + ' in ' + t.regions[region] : t.regions[region] + '의 ' + subject;
+  if (lang === 'en') return subject + ' in ' + t.regions[region];
+  const wordJoiner = String.fromCodePoint(0x2060);
+  return t.regions[region] + wordJoiner + '의 ' + subject;
 }
-export function heading({ title, down }, lang) {
+export function heading({ title, down, generic }, lang) {
   const t = copy[lang];
   if (title !== 'down') return t[title + 'Title'];
-  if (new Set(down.map(regionOf)).size > 1) return t.multiple;
+  if (generic || new Set(down.map(regionOf)).size > 1) return t.multiple;
   const subject = outageSubject(down, lang);
   return lang === 'en' ? 'Outage: ' + subject : subject + '에 장애가 발생했습니다';
 }
@@ -122,6 +134,10 @@ export function dateLabel(ms, lang, year = false) {
   });
 }
 export const clock = (ms) => new Date(ms).toISOString().slice(11, 16);
+
+export function dateTime(ms, lang) {
+  return dateLabel(ms, lang, true) + (lang === 'ko' ? ' ' : ', ') + clock(ms) + ' UTC';
+}
 
 export function maintenanceTitle({ components, start, end }) {
   const names = [

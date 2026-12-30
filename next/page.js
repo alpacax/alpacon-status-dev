@@ -7,6 +7,7 @@ import {
   itemName,
   regionOf,
   dateLabel,
+  dateTime,
   clock,
 } from './copy.js';
 import {
@@ -37,9 +38,10 @@ let lang = ['en', 'ko'].includes(requested)
     ? 'ko'
     : 'en';
 let status = null,
-  notices = [],
+  notices = null,
+  noticeError = false,
   now = Date.now(),
-  checked = null,
+  lastStatus = null,
   selected = null;
 let noticeKey = '';
 const rows = new Map();
@@ -48,12 +50,7 @@ function renderHeader(result, t) {
   $('.now').dataset.state = result.title;
   setText($('h1'), heading(result, lang));
   setText($('#message'), result.title === 'unknown' ? t.unknownLine : result.restUp ? t.rest : '');
-  setText(
-    $('#checked'),
-    checked === null
-      ? ''
-      : t.checked + ' ' + dateLabel(checked, lang, true) + ', ' + clock(checked) + ' UTC',
-  );
+  setText($('#checked'), lastStatus ? t.checked + ' ' + dateTime(lastStatus.checked, lang) : '');
   $('#reg').replaceChildren(
     ...result.regions.map((state, i) => {
       const region = element('div');
@@ -98,21 +95,27 @@ function allowedBody(html) {
 }
 
 function renderNotices(result, t) {
-  const outages = result.down.map((id) => {
+  const outages = result.incidents.map((n) => [n.title, n.body_html, dateTime(n.start, lang)]);
+  for (const id of result.automatic) {
     const since = status.items[id].down.at(-1)[0];
     const day =
       Math.floor(since / DAY) === Math.floor(now / DAY) ? '' : dateLabel(since, 'en') + ', ';
-    return [
+    outages.push([
       'Ongoing outage: ' + outageSubject([id], 'en') + ', since ' + day + clock(since) + ' UTC',
       '',
-    ];
-  });
+    ]);
+  }
   const maintenance = result.upcoming.map((n) => [maintenanceTitle(n), n.body_html]);
-  const key = JSON.stringify([lang, outages, maintenance]);
+  const key = JSON.stringify([lang, outages, maintenance, noticeError]);
   if (key === noticeKey) return;
   noticeKey = key;
   const container = element('section');
   container.className = 'band notices';
+  if (noticeError) {
+    const line = element('p', t.noticeError);
+    line.className = 'in';
+    container.append(line);
+  }
   for (const [title, items] of [
     [t.ongoing, outages],
     [t.planned, maintenance],
@@ -122,10 +125,16 @@ function renderNotices(result, t) {
     section.className = 'in';
     section.append(element('h2', title));
     if (t.note) section.append(element('p', t.note));
-    for (const [name, html] of items) {
+    for (const [name, html, start] of items) {
       const article = element('article');
       article.lang = 'en';
-      article.append(element('h3', name), allowedBody(html));
+      article.append(element('h3', name));
+      if (start) {
+        const time = element('time', start);
+        time.lang = lang;
+        article.append(time);
+      }
+      article.append(allowedBody(html));
       section.append(article);
     }
     container.append(section);
@@ -165,11 +174,11 @@ function setupRows() {
   }
 }
 
-function select(id, index) {
+function select(id, index, focus = true) {
   const row = rows.get(id);
   row.bars.querySelector('[tabindex="0"]').tabIndex = -1;
   row.buttons[index].tabIndex = 0;
-  row.buttons[index].focus();
+  if (focus) row.buttons[index].focus();
   selected = { id, date: row.days[index].date };
   renderDetail(copy[lang]);
 }
@@ -178,6 +187,21 @@ function durationLabel(minutes, t) {
   if (minutes === null) return t.none;
   if (minutes === 0) return t.zero;
   return minutes === 'less' ? t.less : t.duration(minutes);
+}
+
+function renderTotal(record, history, t) {
+  const { minutes, planned, missing, since } = history;
+  const total = element('span', durationLabel(minutes, t));
+  if (since !== null) {
+    const measured = element('span', t.measured(dateLabel(since, lang)));
+    measured.className = 'measured';
+    total.append(lang === 'ko' ? '' : ' ', measured);
+  }
+  const lines = [total];
+  if (missing) lines.push(element('small', t.missing(missing === 'less' ? '< 1' : missing)));
+  if (planned) lines.push(element('small', t.planned + ' · ' + durationLabel(planned, t)));
+  record.total.replaceChildren(...lines);
+  record.total.classList.toggle('d', !!minutes);
 }
 
 function times(spans) {
@@ -192,6 +216,7 @@ function renderDetail(t) {
   if (old && old !== button) old.setAttribute('aria-pressed', 'false');
   if (!button) {
     $('#say')?.remove();
+    $('.day-controls')?.remove();
     selected = null;
     return;
   }
@@ -221,20 +246,45 @@ function renderDetail(t) {
   detail.setAttribute('role', 'status');
   if (detail.parentNode !== record.row) record.row.append(detail);
   setText(detail, lines.join(' '));
+  let controls = $('.day-controls');
+  if (!controls) {
+    controls = element('div');
+    controls.className = 'day-controls';
+    for (const step of [-1, 1]) {
+      const move = element('button');
+      move.onclick = () => {
+        const days = rows.get(selected.id).days;
+        const next = days.findIndex((d) => d.date === selected.date) + step;
+        if (days[next]) select(selected.id, next, false);
+      };
+      controls.append(move);
+    }
+  }
+  if (controls.parentNode !== record.row) record.row.append(controls);
+  const [previous, next] = controls.children;
+  setText(previous, t.previous);
+  setText(next, t.next);
+  previous.disabled = index === 0;
+  next.disabled = index === record.days.length - 1;
 }
 
 function renderHistory(t) {
+  $('#history-error').hidden = !!lastStatus;
+  $('#history').hidden = !lastStatus;
+  $('[data-t="select"]').hidden = !lastStatus;
+  if (!lastStatus) return;
+  if (!rows.size) setupRows();
   document.querySelectorAll('#rows h3').forEach((el, i) => setText(el, t.regions[i]));
   for (const id of ids) {
     const record = rows.get(id);
-    const { days, minutes } = historyFor(id, status, notices, now);
+    const history = historyFor(id, lastStatus, notices ?? [], now);
+    const { days } = history;
     record.days = days;
     const name = itemName(id, lang);
     record.name = t.regions[regionOf(id)] + ' ' + name;
     setText(record.label, name);
     record.bars.setAttribute('aria-label', record.name);
-    setText(record.total, durationLabel(minutes, t));
-    record.total.classList.toggle('d', !!minutes);
+    renderTotal(record, history, t);
     days.forEach(({ date, state }, i) => {
       const button = record.buttons[i];
       const label = dateLabel(date, lang) + ' UTC: ' + t[state];
@@ -292,8 +342,8 @@ async function load(url, signal) {
 let boundaryTimer;
 function scheduleBoundary() {
   clearTimeout(boundaryTimer);
-  const boundaries = notices.flatMap((n) => [n.start, n.end]);
-  if (status) boundaries.push(status.checked + 300001);
+  const boundaries = (notices ?? []).flatMap((n) => [n.start, n.end]);
+  if (lastStatus) boundaries.push(lastStatus.checked + 300001);
   boundaries.push((Math.floor(now / DAY) + 1) * DAY);
   const delay = Math.min(...boundaries.filter((time) => time > now)) - now;
   if (delay > 70000) return;
@@ -318,14 +368,15 @@ async function refresh() {
   if (controller !== pending) return;
   now = feed.value ? serverTime(feed.value.headers, Date.now()) : Date.now();
   status = parseStatus(feed.value?.data);
-  if (status) checked = status.checked;
+  if (status) lastStatus = status;
   const list = updates.value?.data;
-  notices = Array.isArray(list) ? list.map(parseNotice).filter(Boolean) : [];
+  const parsed = Array.isArray(list) ? list.map(parseNotice) : null;
+  noticeError = !parsed || parsed.includes(null);
+  if (!noticeError) notices = parsed;
   render();
   scheduleBoundary();
 }
 
-setupRows();
 language(lang);
 for (const button of document.querySelectorAll('.lang button'))
   button.onclick = () => {

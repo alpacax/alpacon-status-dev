@@ -15,17 +15,11 @@
     <link rel="stylesheet" href="./fonts.css" />
     <link rel="stylesheet" href="./style.css" />
     <script type="module" src="./page.js"></script>
-  </head>
-  <body>
+  <link rel="stylesheet" href="./example.css"></head>
+  <body><aside class="example-data"><span lang="en">Example data, not the real status</span><span lang="ko">예시 데이터입니다. 실제 상태가 아닙니다.</span></aside>
     <noscript>
-      <p class="band">
-        This page needs JavaScript. Maintenance notices are also on
-        <a href="https://github.com/alpacax/alpacon-status/issues">GitHub</a>.
-      </p>
-      <p class="band" lang="ko">
-        이 페이지를 보려면 JavaScript가 필요합니다. 점검 공지는
-        <a href="https://github.com/alpacax/alpacon-status/issues">GitHub</a>에서도 볼 수 있습니다.
-      </p>
+      <p class="band">This page needs JavaScript.</p>
+      <p class="band" lang="ko">이 페이지를 보려면 JavaScript가 필요합니다.</p>
     </noscript>
     <header class="band">
       <div class="in">
@@ -49,9 +43,12 @@
       <section class="band">
         <div class="in">
           <h2 data-t="history"></h2>
-          <p data-t="select"></p>
-          <div id="rows"></div>
-          <div class="key" id="key"></div>
+          <p data-t="select" hidden></p>
+          <p id="history-error" data-t="historyError" hidden></p>
+          <div id="history" hidden>
+            <div id="rows"></div>
+            <div class="key" id="key"></div>
+          </div>
         </div>
       </section>
     </main>

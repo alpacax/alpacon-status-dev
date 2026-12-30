@@ -63,16 +63,27 @@ export function parseStatus(raw) {
 
 export function parseNotice(raw) {
   const start = timestamp(raw?.start);
-  const end = timestamp(raw?.end);
   if (
-    !(start < end) ||
+    !Number.isFinite(start) ||
+    typeof raw.body_html !== 'string' ||
     !Array.isArray(raw.components) ||
-    !raw.components.length ||
-    !raw.components.every((id) => ids.includes(id)) ||
-    typeof raw.body_html !== 'string'
+    !raw.components.every((id) => ids.includes(id))
   )
     return null;
-  return { ...raw, start, end };
+  if (raw.type === 'outage') {
+    if (typeof raw.title !== 'string' || !raw.title.trim()) return null;
+    return { ...raw, start };
+  }
+  const end = timestamp(raw.end);
+  const created_at = timestamp(raw.created_at);
+  if (
+    raw.type !== 'maintenance' ||
+    !(start < end) ||
+    !Number.isFinite(created_at) ||
+    !raw.components.length
+  )
+    return null;
+  return { ...raw, start, end, created_at };
 }
 
 function summarize(states) {
@@ -82,13 +93,22 @@ function summarize(states) {
   return states.includes('unknown') ? 'partial' : 'up';
 }
 
-export function current(status, notices, now) {
+export function current(status, lastNotices, now) {
+  const notices = lastNotices ?? [];
   const stale = !status || now - status.checked > 5 * MINUTE;
-  const upcoming = notices.filter((n) => n.end > now).sort((a, b) => a.start - b.start);
+  const incidents = notices.filter((n) => n.type === 'outage').sort((a, b) => a.start - b.start);
+  const reported = new Set(incidents.flatMap((n) => n.components));
+  const upcoming = notices
+    .filter((n) => n.type !== 'outage' && n.end > now)
+    .sort((a, b) => a.start - b.start);
   const states = {};
   for (const id of ids) {
+    if (reported.has(id)) {
+      states[id] = 'down';
+      continue;
+    }
     const value = stale ? 'unknown' : status.items[id].state;
-    const planned = upcoming.some((n) => n.start <= now && n.components.includes(id));
+    const planned = upcoming.some((n) => plannedStart(n) <= now && n.components.includes(id));
     states[id] = value === 'down' && planned ? 'planned' : value;
   }
   const regions = groups.map((group) => {
@@ -100,14 +120,20 @@ export function current(status, notices, now) {
     return result;
   });
   const down = ids.filter((id) => states[id] === 'down');
+  const title = incidents.length ? 'down' : summarize(Object.values(states));
   return {
     states,
     regions,
     down,
     upcoming,
     stale,
-    title: summarize(Object.values(states)),
+    incidents,
+    automatic: down.filter((id) => !reported.has(id)),
+    generic: incidents.some((n) => !n.components.length),
+    title: lastNotices === null && title === 'up' ? 'partial' : title,
     restUp:
+      lastNotices !== null &&
+      !incidents.length &&
       down.length > 0 &&
       down.length < ids.length &&
       ids.every((id) => ['down', 'up'].includes(states[id])),
@@ -149,11 +175,16 @@ export function totals(spans) {
   return Math.ceil(duration(spans) / MINUTE) || 'less';
 }
 
+function plannedStart(n) {
+  return Math.max(n.start, n.created_at ?? n.start);
+}
+
 export function historyFor(id, status, notices, now) {
   const today = Math.floor(now / DAY) * DAY;
   const windows = notices
-    .filter((n) => n.components.includes(id))
-    .map((n) => [n.start, n.end])
+    .filter((n) => n.type !== 'outage' && n.components.includes(id))
+    .map((n) => [plannedStart(n), n.end])
+    .filter(([a, b]) => a < b)
     .sort(([a], [b]) => a - b);
   const item = status?.items[id];
   const gaps = item ? [...item.unknown] : [];
@@ -180,6 +211,12 @@ export function historyFor(id, status, notices, now) {
     else if (!covered) state = 'none';
     return { date, state, maintenance, unknown, planned, outages, measured };
   });
-  const minutes = days.some((d) => d.measured) ? totals(days.flatMap((d) => d.outages)) : null;
-  return { days, minutes };
+  const first = days.find((day) => day.measured);
+  return {
+    days,
+    since: first && !days.every((day) => day.measured) ? first.date : null,
+    minutes: first ? totals(days.flatMap((d) => d.outages)) : null,
+    planned: totals(days.flatMap((d) => d.planned)),
+    missing: totals(days.flatMap((d) => d.unknown)),
+  };
 }

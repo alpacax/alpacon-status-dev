@@ -174,7 +174,7 @@ h3 {
 }
 .row {
   display: grid;
-  grid-template-columns: 180px minmax(0, 1fr) 200px;
+  grid-template-columns: 180px minmax(0, 1fr) 270px;
   gap: 6px 24px;
   align-items: center;
   padding: 13px 0;
@@ -189,6 +189,12 @@ h3 {
   text-align: right;
   color: var(--mut);
   font-size: 15px;
+}
+.measured {
+  display: inline-block;
+  font-size: 14px;
+  font-weight: 400;
+  color: var(--mut);
 }
 .row small {
   display: block;
@@ -271,9 +277,37 @@ footer p {
     display: none;
   }
 }
-@media (max-width: 720px) {
+.day-controls {
+  display: none;
+}
+@media (max-width: 800px) {
   .row {
-    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+    column-gap: 12px;
+    overflow-wrap: anywhere;
+  }
+  .row b,
+  .row em {
+    text-wrap: balance;
+  }
+  .measured {
+    font-size: 13px;
+  }
+  .day-controls {
+    display: flex;
+    grid-column: 1/-1;
+    gap: 12px;
+  }
+  .day-controls button {
+    min-height: 44px;
+    flex: 1;
+    border: 1px solid var(--line);
+    border-radius: 6px;
+  }
+  .day-controls button:disabled {
+    color: var(--mut);
+    background: var(--soft);
+    cursor: default;
   }
   #say {
     grid-row: 3;
@@ -377,7 +411,4 @@ footer p {
 
 noscript:has(p) ~ * {
   display: none;
-}
-noscript a {
-  color: inherit;
 }
