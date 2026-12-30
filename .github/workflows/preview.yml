@@ -9,7 +9,7 @@ on:
       sample:
         description: Recorded example
         type: choice
-        options: [none, up.json, outage.json, planned.json, stale.json, selected.json]
+        options: [none, up.json, outage.json, incident.json, planned.json, stale.json, selected.json]
         default: planned.json
   workflow_run:
     workflows: ["Static Site CI"]
@@ -53,7 +53,7 @@ jobs:
           fi
           [[ "$REF" =~ ^[a-zA-Z0-9][a-zA-Z0-9._/-]*$ ]]
           case "$SAMPLE" in
-            none|up.json|outage.json|planned.json|stale.json|selected.json) ;;
+            none|up.json|outage.json|incident.json|planned.json|stale.json|selected.json) ;;
             *) exit 1 ;;
           esac
           echo "ref=$REF" >> "$GITHUB_OUTPUT"
@@ -71,43 +71,69 @@ jobs:
           git -C source.git fetch --depth=1 --no-tags https://github.com/alpacax/alpacon-status.git "$REF"
           node --input-type=module <<'JS'
           import {execFileSync} from 'node:child_process';
-          import {mkdirSync, readFileSync, writeFileSync} from 'node:fs';
+          import {cpSync, mkdirSync, readFileSync, writeFileSync} from 'node:fs';
 
           const {REF: ref, SAMPLE: sample, STATUS_URL} = process.env;
           const git = (...args) => execFileSync('git', ['-C', 'source.git', ...args]);
-          const save = (name, value) => writeFileSync('dist/' + name, JSON.stringify(value));
-          mkdirSync('dist/fonts', {recursive: true});
+          mkdirSync('site/fonts', {recursive: true});
           const tree = git('ls-tree', '-rz', 'FETCH_HEAD', 'site/').toString();
           for (const entry of tree.split('\0').filter(Boolean)) {
             const file = /^100644 blob ([0-9a-f]+)\tsite\/((?:fonts\/)?[A-Za-z0-9][\w.-]*)$/.exec(entry);
             if (!file) throw Error('Unexpected site entry');
             const [, oid, name] = file;
-            if (name !== '404.html') writeFileSync('dist/' + name, git('cat-file', 'blob', oid));
+            if (name !== '404.html') writeFileSync('site/' + name, git('cat-file', 'blob', oid));
           }
 
-          const path = 'dist/index.html';
-          let html = readFileSync(path, 'utf8').replace('<head>', '<head><meta name="robots" content="noindex">');
-          if (sample === 'none') {
-            const url = new URL(STATUS_URL);
-            if (url.protocol !== 'https:' || url.username || url.password || url.search || url.hash)
-              throw Error('Expected a public HTTPS status URL');
-            html = html.replace('STATUS_ORIGIN', () => url.origin).replace('STATUS_URL', () => url.href);
-            const response = await fetch('https://status.alpacax.com/notices.json', {signal: AbortSignal.timeout(15000)});
-            if (!response.ok && response.status !== 404) throw Error('Cannot load notices: ' + response.status);
-            const notices = response.ok ? await response.json() : [];
-            if (!Array.isArray(notices)) throw Error('Expected a list of notices');
-            save('notices.json', notices);
-          } else {
-            const {now, status, notices} = JSON.parse(git('show', 'FETCH_HEAD:test/examples/' + sample));
-            save('status.json', status);
-            save('notices.json', notices);
-            // Keep the example at its recorded time, including deliberately stale checks.
-            writeFileSync('dist/clock.js', 'export function serverTime(){return ' + Date.parse(now) + '}');
-            html = html.replace('STATUS_ORIGIN', '').replace('STATUS_URL', './status.json');
+          async function build(dir, sample) {
+            cpSync('site', dir, {recursive: true});
+            const save = (name, value) => writeFileSync(dir + '/' + name, JSON.stringify(value));
+            const path = dir + '/index.html';
+            let html = readFileSync(path, 'utf8').replace('<head>', '<head><meta name="robots" content="noindex">');
+            if (sample === 'none') {
+              const url = new URL(STATUS_URL);
+              if (url.protocol !== 'https:' || url.username || url.password || url.search || url.hash)
+                throw Error('Expected a public HTTPS status URL');
+              html = html.replace('STATUS_ORIGIN', () => url.origin).replace('STATUS_URL', () => url.href);
+              const response = await fetch('https://status.alpacax.com/notices.json', {signal: AbortSignal.timeout(15000)});
+              if (!response.ok && response.status !== 404) throw Error('Cannot load notices: ' + response.status);
+              const notices = response.ok ? await response.json() : [];
+              if (!Array.isArray(notices)) throw Error('Expected a list of notices');
+              save('notices.json', notices);
+            } else {
+              const {now, status, notices} = JSON.parse(git('show', 'FETCH_HEAD:test/examples/' + sample));
+              const banner = '<aside class="example-data">' +
+                '<span lang="en">Example data, not the real status</span>' +
+                '<span lang="ko">예시 데이터입니다. 실제 상태가 아닙니다.</span></aside>';
+              html = html.replace('<body>', '<body>' + banner)
+                .replace('</head>', '<link rel="stylesheet" href="./example.css"></head>');
+              if (!html.includes(banner) || !html.includes('href="./example.css"'))
+                throw Error('Cannot label the example page');
+              writeFileSync(dir + '/example.css', `
+                .example-data {
+                  padding: 10px 16px;
+                  background: #ffdf82;
+                  color: #201c10;
+                  font-weight: 700;
+                  text-align: center;
+                }
+                html[lang="ko"] .example-data [lang="en"],
+                html[lang="en"] .example-data [lang="ko"] { display: none; }
+              `);
+              save('status.json', status);
+              save('notices.json', notices);
+              // Keep the example at its recorded time, including deliberately stale checks.
+              writeFileSync(dir + '/clock.js', 'export function serverTime(){return ' + Date.parse(now) + '}');
+              html = html.replace('STATUS_ORIGIN', '').replace('STATUS_URL', './status.json');
+            }
+            if (!html.includes('name="robots" content="noindex"')) throw Error('Missing noindex');
+            writeFileSync(path, html);
           }
-          if (!html.includes('name="robots" content="noindex"')) throw Error('Missing noindex');
-          writeFileSync(path, html);
-          save('preview.json', {ref, sample});
+
+          await build('dist', sample);
+          for (const name of ['up', 'outage', 'incident', 'planned', 'stale', 'selected']) {
+            await build('dist/' + name, name + '.json');
+          }
+          writeFileSync('dist/preview.json', JSON.stringify({ref, sample}));
           JS
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
