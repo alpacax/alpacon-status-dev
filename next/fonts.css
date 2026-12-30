@@ -1,0 +1,96 @@
+@font-face {
+  font-family: Inter;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url(fonts/inter.woff2) format('woff2');
+}
+@font-face {
+  font-family: Pretendard;
+  font-weight: 400;
+  font-display: swap;
+  src: url(fonts/Pretendard-Regular.subset.81.woff2) format('woff2');
+  unicode-range: U+BA48;
+}
+@font-face {
+  font-family: Pretendard;
+  font-weight: 400;
+  font-display: swap;
+  src: url(fonts/Pretendard-Regular.subset.82.woff2) format('woff2');
+  unicode-range: U+CDB0;
+}
+@font-face {
+  font-family: Pretendard;
+  font-weight: 400;
+  font-display: swap;
+  src: url(fonts/Pretendard-Regular.subset.83.woff2) format('woff2');
+  unicode-range: U+B454;
+}
+@font-face {
+  font-family: Pretendard;
+  font-weight: 400;
+  font-display: swap;
+  src: url(fonts/Pretendard-Regular.subset.84.woff2) format('woff2');
+  unicode-range: U+CD98;
+}
+@font-face {
+  font-family: Pretendard;
+  font-weight: 400;
+  font-display: swap;
+  src: url(fonts/Pretendard-Regular.subset.85.woff2) format('woff2');
+  unicode-range: U+C194;
+}
+@font-face {
+  font-family: Pretendard;
+  font-weight: 400;
+  font-display: swap;
+  src: url(fonts/Pretendard-Regular.subset.86.woff2) format('woff2');
+  unicode-range: U+B110, U+B4A4, U+B839, U+C6F9, U+CE21;
+}
+@font-face {
+  font-family: Pretendard;
+  font-weight: 400;
+  font-display: swap;
+  src: url(fonts/Pretendard-Regular.subset.87.woff2) format('woff2');
+  unicode-range:
+    U+ACA8, U+B429, U+B530, U+B9C9, U+BABB, U+BCFC, U+C2B9, U+C600, U+C811, U+C9DC, U+CF58, U+D76C;
+}
+@font-face {
+  font-family: Pretendard;
+  font-weight: 400;
+  font-display: swap;
+  src: url(fonts/Pretendard-Regular.subset.88.woff2) format('woff2');
+  unicode-range:
+    U+AC01, U+AC1D, U+ACB0, U+AE09, U+B0A0, U+B204, U+B2D8, U+B4E0, U+B54C, U+B974, U+BA70, U+C0C8,
+    U+C158, U+C18D, U+C1A1, U+C54A, U+C560, U+C5C8, U+C810, U+D074, U+D3C9, U+D544, U+D588, U+D648,
+    U+D655;
+}
+@font-face {
+  font-family: 'Pretendard Variable';
+  font-weight: 45 920;
+  font-display: swap;
+  src: url(fonts/PretendardVariable.subset.89.woff2) format('woff2');
+  unicode-range:
+    U+AC80, U+AC83, U+AD6D, U+ADFC, U+AE08, U+B0A8, U+B2A5, U+B2E8, U+B370, U+B418, U+B41C, U+B824,
+    U+B978, U+BC1C, U+BC84, U+BCF5, U+BD84, U+C0DD, U+C124, U+C2E4, U+C54C, U+C591, U+C5C5, U+C5C6,
+    U+C608, U+C6D4, U+C800, U+CC98, U+CD5C, U+CD94, U+D0DC, U+D30C, U+D398, U+D560, U+D568, U+D589;
+}
+@font-face {
+  font-family: 'Pretendard Variable';
+  font-weight: 45 920;
+  font-display: swap;
+  src: url(fonts/PretendardVariable.subset.90.woff2) format('woff2');
+  unicode-range:
+    U+AC04, U+ACF5, U+ACFC, U+AD6C, U+ADF8, U+B098, U+B294, U+B2C8, U+B3C4, U+B3D9, U+B4DC, U+B77C,
+    U+B7EC, U+B85D, U+B97C, U+B9C8, U+B9CC, U+BA74, U+BA85, U+BAA8, U+BB38, U+BBF8, U+BCF4, U+BD80,
+    U+BE44, U+C0C1, U+C11C, U+C138, U+C218, U+C2B5, U+C544, U+C5B4, U+C5D0, U+C5EC, U+C5F0, U+C601,
+    U+C694, U+C6B0, U+C73C, U+C740, U+C744, U+C74C, U+C758, U+C77C, U+C785, U+C788, U+C790, U+C791,
+    U+C7A5, U+C804, U+C815, U+C81C, U+C911, U+C9C4, U+CE58, U+D130, U+D2B8, U+D55C, U+D569;
+}
+@font-face {
+  font-family: 'Pretendard Variable';
+  font-weight: 45 920;
+  font-display: swap;
+  src: url(fonts/PretendardVariable.subset.91.woff2) format('woff2');
+  unicode-range:
+    U+AC00, U+ACE0, U+AE30, U+B2E4, U+B85C, U+B9AC, U+C2A4, U+C2DC, U+C774, U+C778, U+C9C0, U+D558;
+}

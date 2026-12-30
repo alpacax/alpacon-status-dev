@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+  <head><meta name="robots" content="noindex">
+    <meta charset="utf-8" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; connect-src 'self' ; object-src 'none'; base-uri 'none'; form-action 'none'"
+    />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="description" content="Alpacon status. Last 90 days" />
+    <meta name="status" content="./status.json" />
+    <title>Alpacon status</title>
+    <link rel="icon" href="./icon.svg" />
+    <link rel="preload" as="font" href="./fonts/inter.woff2" type="font/woff2" crossorigin />
+    <link rel="stylesheet" href="./fonts.css" />
+    <link rel="stylesheet" href="./style.css" />
+    <script type="module" src="./page.js"></script>
+  </head>
+  <body>
+    <noscript>
+      <p class="band">
+        This page needs JavaScript. Maintenance notices are also on
+        <a href="https://github.com/alpacax/alpacon-status/issues">GitHub</a>.
+      </p>
+      <p class="band" lang="ko">
+        이 페이지를 보려면 JavaScript가 필요합니다. 점검 공지는
+        <a href="https://github.com/alpacax/alpacon-status/issues">GitHub</a>에서도 볼 수 있습니다.
+      </p>
+    </noscript>
+    <header class="band">
+      <div class="in">
+        <img alt="" src="./icon.svg" /><b data-t="name"></b>
+        <div class="lang"><button lang="en">English</button><button lang="ko">한국어</button></div>
+      </div>
+    </header>
+    <section class="band now" data-state="unknown">
+      <div class="in">
+        <div class="pic"><img alt="" src="./llama.svg" /></div>
+        <div aria-live="polite" aria-atomic="true">
+          <h1></h1>
+          <p id="message"></p>
+        </div>
+        <p id="checked"></p>
+        <div class="reg" id="reg"></div>
+      </div>
+    </section>
+    <main>
+      <div aria-live="polite" aria-relevant="additions text" id="announcements"></div>
+      <section class="band">
+        <div class="in">
+          <h2 data-t="history"></h2>
+          <p data-t="select"></p>
+          <div id="rows"></div>
+          <div class="key" id="key"></div>
+        </div>
+      </section>
+    </main>
+    <footer class="band">
+      <div class="in">
+        <strong data-t="footer"></strong>
+        <p data-t="help"></p>
+      </div>
+    </footer>
+  </body>
+</html>
