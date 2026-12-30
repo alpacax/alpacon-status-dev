@@ -101,6 +101,24 @@ jobs:
               save('notices.json', notices);
             } else {
               const {now, status, notices} = JSON.parse(git('show', 'FETCH_HEAD:test/examples/' + sample));
+              const banner = '<aside class="example-data">' +
+                '<span lang="en">Example data, not the real status</span>' +
+                '<span lang="ko">예시 데이터입니다. 실제 상태가 아닙니다.</span></aside>';
+              html = html.replace('<body>', '<body>' + banner)
+                .replace('</head>', '<link rel="stylesheet" href="./example.css"></head>');
+              if (!html.includes(banner) || !html.includes('href="./example.css"'))
+                throw Error('Cannot label the example page');
+              writeFileSync(dir + '/example.css', `
+                .example-data {
+                  padding: 10px 16px;
+                  background: #ffdf82;
+                  color: #201c10;
+                  font-weight: 700;
+                  text-align: center;
+                }
+                html[lang="ko"] .example-data [lang="en"],
+                html[lang="en"] .example-data [lang="ko"] { display: none; }
+              `);
               save('status.json', status);
               save('notices.json', notices);
               // Keep the example at its recorded time, including deliberately stale checks.
