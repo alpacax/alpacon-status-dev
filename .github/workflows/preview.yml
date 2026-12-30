@@ -10,7 +10,7 @@ on:
         description: Recorded example
         type: choice
         options: [none, up.json, outage.json, planned.json, stale.json, selected.json]
-        default: none
+        default: planned.json
   workflow_run:
     workflows: ["Static Site CI"]
     types: [completed]
@@ -48,7 +48,7 @@ jobs:
               SAMPLE=$(git show "$last:next/preview.json" | jq -er .sample)
             else
               REF=feat/status-page
-              SAMPLE=none
+              SAMPLE=planned.json
             fi
           fi
           [[ "$REF" =~ ^[a-zA-Z0-9][a-zA-Z0-9._/-]*$ ]]
