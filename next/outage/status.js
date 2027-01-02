@@ -1,6 +1,6 @@
 export const groups = [
-  ['ap1-api', 'ap1-commands', 'ap1-sessions'],
   ['us1-api', 'us1-commands', 'us1-sessions'],
+  ['ap1-api', 'ap1-commands', 'ap1-sessions'],
   ['console', 'ai', 'packages', 'docs', 'website'],
 ];
 export const ids = groups.flat();

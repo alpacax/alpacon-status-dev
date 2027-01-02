@@ -24,7 +24,7 @@ export const copy = {
     select: 'Select a day to see what happened.',
     footer: 'Your servers keep running, even when Alpacon is down',
     help: "When the service is back, the agent on each server reconnects on its own. New sessions, commands and approvals wait until then. If it's urgent, use direct SSH or your cloud provider's console, if you kept them.",
-    regions: ['Asia Pacific (AP1)', 'United States (US1)', 'Shared services'],
+    regions: ['United States (US1)', 'Asia Pacific (AP1)', 'Shared services'],
     items: [
       'API',
       'Commands',
@@ -84,7 +84,7 @@ export const copy = {
     select: '날짜를 누르면 그날의 기록을 볼 수 있습니다.',
     footer: 'Alpacon이 멈춰도 고객님의 서버는 멈추지 않습니다',
     help: '서비스가 복구되면 서버의 에이전트가 자동으로 다시 연결합니다. 새 세션과 명령, 승인은 복구된 뒤에 처리됩니다. 급할 때는 따로 남겨 둔 SSH나 클라우드 콘솔로 접속하세요.',
-    regions: ['아시아 태평양(AP1)', '미국(US1)', '공통 서비스'],
+    regions: ['미국(US1)', '아시아 태평양(AP1)', '공통 서비스'],
     items: [
       'API',
       '명령 실행',
