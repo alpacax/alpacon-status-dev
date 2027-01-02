@@ -290,7 +290,8 @@ function renderHistory(t, states) {
   if (!lastStatus) return;
   const firstDay = (Math.floor(now / DAY) - count + 1) * DAY;
   const start = lastStatus.start;
-  const measured = start > firstDay ? t.measured(dateLabel(start, lang, true)) + ' ' : '';
+  const since = lastStatus.earlier ? t.earlier : t.measured;
+  const measured = start > firstDay ? since(dateLabel(start, lang, true)) + ' ' : '';
   setText($('#instruction'), measured + t.select);
   setText($('#ago'), t.ago(count));
   const shown = new Set();

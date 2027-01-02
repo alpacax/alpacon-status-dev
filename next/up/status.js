@@ -8,6 +8,21 @@ export const DAY = 86_400_000;
 const MINUTE = 60_000;
 export const MAX_AGE = 5 * MINUTE;
 
+// The previous status page's record, up to the moment the current checks began.
+// It requested these five services about every 10 minutes.
+// Remove on 2027-04-01, when no shown day is this old.
+const EARLIER = {
+  start: '2026-03-20T02:14:12Z',
+  end: '2026-12-31T01:01:37.523756Z',
+  down: {
+    'ap1-api': [],
+    'us1-api': [['2026-12-19T03:55:27Z', '2026-12-19T04:01:22Z']],
+    console: [['2026-12-19T03:55:12Z', '2026-12-19T04:01:18Z']],
+    docs: [],
+    website: [],
+  },
+};
+
 export function timestamp(value) {
   if (typeof value !== 'string') return NaN;
   const match = /^(\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d)(?:\.(\d{1,6}))?Z$/.exec(value);
@@ -59,7 +74,13 @@ export function parseStatus(raw) {
     items[id] = parseItem(raw.components[id], start, checked);
     if (!items[id]) return null;
   }
-  return { start, checked, items };
+  const earlier = raw.started_at === EARLIER.end;
+  if (earlier)
+    for (const [id, down] of Object.entries(EARLIER.down)) {
+      items[id].start = timestamp(EARLIER.start);
+      items[id].down.unshift(...down.map((span) => span.map(timestamp)));
+    }
+  return { start, checked, items, earlier };
 }
 
 export function parseNotice(raw) {
@@ -202,6 +223,7 @@ export function historyFor(id, status, notices, now, count = 90) {
     else windows.push([start, end]);
   }
   const item = status?.items[id];
+  const start = item?.start ?? status?.start;
   const gaps = item ? [...item.unknown] : [];
   const stale = status && now - status.checked > MAX_AGE;
   if (stale) gaps.push([status.checked, now]);
@@ -212,9 +234,9 @@ export function historyFor(id, status, notices, now, count = 90) {
     const unknown = clip(gaps, date, end);
     const down = clip(item?.down ?? [], date, end);
     const { outages, planned } = splitDowntime(down, maintenance);
-    const covered = status && status.start < end && date <= (stale ? now : status.checked);
+    const covered = status && start < end && date <= (stale ? now : status.checked);
     const span = covered
-      ? duration([[Math.max(date, status.start), Math.min(end, stale ? now : status.checked)]])
+      ? duration([[Math.max(date, start), Math.min(end, stale ? now : status.checked)]])
       : 0;
     const missing = duration(unknown);
     const fullyUnknown = unknown.length > 0 && missing >= span;
