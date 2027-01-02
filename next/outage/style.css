@@ -2,7 +2,7 @@
   color-scheme: light dark;
   --bg: light-dark(#fff, #171b20);
   --soft: light-dark(#f5f7fa, #1e242b);
-  --ink: light-dark(#1b2026, #eef2f5);
+  --ink: light-dark(#28313a, #e6ebef);
   --mut: light-dark(#5a6470, #a3aeb9);
   --line: light-dark(#e3e8ed, #323b45);
   --up: light-dark(#1078b1, #2b9bd6);
@@ -10,7 +10,6 @@
   --plan: light-dark(#8a5bb0, #b78bdb);
   --none: light-dark(#dfe5ea, #37414b);
   --deep: light-dark(#1078b1, #0d4367);
-  --foot: light-dark(#134767, #0d2d44);
 }
 :root[data-theme='light'] {
   color-scheme: light;
@@ -50,12 +49,12 @@ header .in {
   padding-block: 14px;
 }
 header img {
-  width: 34px;
-  height: 34px;
+  width: 30px;
+  height: 30px;
 }
 header b {
-  font-weight: 700;
-  font-size: 18px;
+  font-weight: 600;
+  font-size: 16px;
   margin-right: auto;
 }
 button {
@@ -78,7 +77,7 @@ button {
 }
 .lang [aria-pressed='true'] {
   color: var(--ink);
-  font-weight: 700;
+  font-weight: 500;
   box-shadow: inset 0 -2px var(--up);
 }
 :focus-visible {
@@ -98,7 +97,7 @@ button {
   position: absolute;
   right: 0;
   top: 50%;
-  width: 148px;
+  width: 136px;
   transform: translateY(-50%);
   fill: currentColor;
 }
@@ -114,11 +113,11 @@ button {
   display: none;
 }
 .now h1 {
-  font-size: clamp(34px, 5.4vw, 56px);
-  line-height: 1.08;
-  letter-spacing: -0.03em;
-  font-weight: 700;
-  margin: 0 0 14px;
+  font-size: clamp(28px, 3.4vw, 42px);
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+  font-weight: 600;
+  margin: 0 0 8px;
   text-wrap: balance;
 }
 .now p {
@@ -128,25 +127,25 @@ button {
 }
 .reg {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
-  gap: 1px;
-  background: rgb(255 255 255/0.34);
-  margin-top: clamp(16px, 3vw, 28px);
+  grid-template-columns: repeat(3, 1fr);
+  margin-top: clamp(16px, 3vw, 32px);
 }
 .reg div {
-  background: var(--deep);
-  padding: 8px 14px 4px 0;
+  border-left: 1px solid rgb(255 255 255/0.34);
+  padding-inline: 20px;
 }
-.reg div + div {
-  padding-left: 18px;
+.reg div:first-child {
+  border: 0;
+  padding-left: 0;
 }
 .reg strong {
   display: block;
-  font-size: 18px;
+  font-size: 14px;
+  font-weight: 400;
 }
 .reg span {
-  color: #fff;
-  font-size: 15px;
+  font-size: 16px;
+  font-weight: 500;
 }
 .reg i {
   display: inline-block;
@@ -160,31 +159,36 @@ main .band {
   padding-block: clamp(28px, 4vw, 44px);
 }
 h2 {
-  font-size: clamp(24px, 3vw, 32px);
-  line-height: 1.15;
-  letter-spacing: -0.01em;
-  margin: 0 0 6px;
-  font-weight: 700;
+  font-size: 24px;
+  line-height: 1.3;
+  letter-spacing: -0.015em;
+  margin: 0 0 4px;
+  font-weight: 600;
 }
 h2 + p {
-  margin: 0 0 20px;
+  margin: 0 0 28px;
+  font-size: 15px;
   color: var(--mut);
 }
 h3 {
-  font-size: 18px;
-  margin: 32px 0 4px;
-  padding-bottom: 8px;
+  font-size: 16px;
+  font-weight: 600;
+  margin: 36px 0 0;
+  padding-bottom: 10px;
   border-bottom: 1px solid var(--line);
 }
 #history {
   --label: 204px;
   --total: 170px;
   --gutter: 18px;
+  position: relative;
 }
 .axis {
+  position: absolute;
+  /* On the line of the first group's heading, right above the bars. */
+  inset: 2px calc(var(--total) + var(--gutter)) auto calc(var(--label) + var(--gutter));
   display: flex;
   justify-content: space-between;
-  margin-inline: calc(var(--label) + var(--gutter)) calc(var(--total) + var(--gutter));
   font-size: 14px;
   color: var(--mut);
 }
@@ -197,7 +201,7 @@ h3 {
   gap: 6px var(--gutter);
   align-items: center;
   padding: 8px 0;
-  min-height: 72px;
+  min-height: 56px;
   border-bottom: 1px solid var(--line);
 }
 .row b {
@@ -206,15 +210,15 @@ h3 {
   flex-wrap: wrap;
   gap: 2px 8px;
   font-size: 15px;
-  font-weight: 600;
-  line-height: 1.4;
+  font-weight: 400;
+  line-height: 1.35;
 }
 .row b span,
 article time span {
   padding: 1px 6px;
   border-radius: 4px;
   font-size: 13px;
-  font-weight: 600;
+  font-weight: 500;
   background: var(--soft);
   border-left: 3px solid var(--mut);
 }
@@ -235,7 +239,7 @@ article time span {
 }
 .row em {
   font-style: normal;
-  line-height: 1.25;
+  line-height: 1.35;
   text-wrap: balance;
   text-align: right;
   color: var(--mut);
@@ -249,7 +253,7 @@ article time span {
 }
 .row em.d {
   color: var(--ink);
-  font-weight: 600;
+  font-weight: 500;
 }
 .bars {
   display: flex;
@@ -274,6 +278,9 @@ article time span {
   padding: 12px 16px;
   margin-block: 6px;
   font-size: 15px;
+}
+#say strong {
+  font-weight: 500;
 }
 #say p {
   margin: 4px 0 0;
@@ -321,22 +328,23 @@ article h3 {
   margin: 0 0 6px;
   padding: 0;
   border: 0;
-  font-size: 20px;
+  font-size: 17px;
 }
 footer {
-  background: var(--foot);
-  color: #e3f1fa;
-  padding-block: 36px;
+  background: var(--soft);
+  padding-block: 32px;
 }
 footer strong {
-  color: #fff;
-  font-size: 20px;
+  font-size: 16px;
+  font-weight: 500;
   display: block;
-  margin-bottom: 6px;
+  margin-bottom: 4px;
 }
 footer p {
   margin: 0;
-  max-width: 64ch;
+  max-width: 68ch;
+  font-size: 15px;
+  color: var(--mut);
 }
 @media (max-width: 980px) {
   .pic {
@@ -356,8 +364,17 @@ footer p {
   .row em {
     text-wrap: balance;
   }
+  #history:not([hidden]) {
+    display: flex;
+    flex-direction: column;
+  }
   .axis {
-    margin-inline: 0;
+    position: static;
+    order: 1;
+    margin-top: 8px;
+  }
+  .key {
+    order: 2;
   }
   .reg {
     grid-template-columns: 1fr;
@@ -368,12 +385,16 @@ footer p {
     justify-content: space-between;
     gap: 4px;
     padding: 8px 0;
+    border: 0;
   }
-  .reg strong {
-    font-size: clamp(13px, 4vw, 16px);
+  .reg div + div {
+    border-top: 1px solid rgb(255 255 255/0.34);
+  }
+  .reg strong,
+  .reg span {
+    font-size: clamp(13px, 4vw, 15px);
   }
   .reg span {
-    font-size: clamp(12px, 3.5vw, 15px);
     text-align: right;
   }
   #say p span {
@@ -404,9 +425,6 @@ footer p {
     grid-row: 2;
     gap: 1px;
   }
-  .reg div + div {
-    padding-left: 0;
-  }
 }
 .now[data-state='down'] {
   --deep: light-dark(#b23b0b, #872f10);
@@ -425,9 +443,6 @@ footer p {
     flex-direction: column;
     justify-content: center;
     padding-right: 176px;
-  }
-  .reg {
-    grid-template-columns: repeat(3, 1fr);
   }
 }
 .reg [data-state='unknown'] i {
