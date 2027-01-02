@@ -20,7 +20,7 @@
       <stop offset="1" stop-color="#531b93"/>
     </linearGradient>
   </defs>
-  <rect class="st1" width="411.53" height="411.53"/>
+  <rect class="st1" width="411.53" height="411.53" rx="92"/>
   <g>
     <g>
       <path class="st0" d="M213.42,180.05c-5.33,0-9.65,4.32-9.65,9.65s4.32,9.65,9.65,9.65,9.66-4.32,9.66-9.65-4.32-9.65-9.66-9.65Z"/>

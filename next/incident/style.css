@@ -97,9 +97,14 @@ button {
 .pic {
   position: absolute;
   right: 0;
-  top: -28px;
-  width: 184px;
+  top: 50%;
+  width: 148px;
+  transform: translateY(-50%);
   fill: currentColor;
+}
+.now:not([data-state='down']) .pic {
+  /* The viewBox keeps room for the exclamation mark. */
+  transform: translate(18%, -50%);
 }
 .face {
   fill: var(--deep);
@@ -419,7 +424,7 @@ footer p {
     display: flex;
     flex-direction: column;
     justify-content: center;
-    padding-right: 212px;
+    padding-right: 176px;
   }
   .reg {
     grid-template-columns: repeat(3, 1fr);
