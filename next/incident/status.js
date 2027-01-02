@@ -1,0 +1,226 @@
+export const groups = [
+  ['ap1-api', 'ap1-commands', 'ap1-sessions'],
+  ['us1-api', 'us1-commands', 'us1-sessions'],
+  ['console', 'ai', 'packages', 'docs', 'website'],
+];
+export const ids = groups.flat();
+export const DAY = 86_400_000;
+const MINUTE = 60_000;
+export const MAX_AGE = 5 * MINUTE;
+
+export function timestamp(value) {
+  if (typeof value !== 'string') return NaN;
+  const match = /^(\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d)(?:\.(\d{1,6}))?Z$/.exec(value);
+  if (!match) return NaN;
+  const seconds = Date.parse(match[1] + 'Z');
+  if (!Number.isFinite(seconds) || new Date(seconds).toISOString().slice(0, 19) !== match[1])
+    return NaN;
+  return seconds + Number('0.' + (match[2] || '0')) * 1000;
+}
+
+function parseItem(raw, start, checked) {
+  const since = timestamp(raw?.since);
+  if (!(start <= since && since <= checked)) return null;
+  const item = { state: raw.state, since, down: [], unknown: [] };
+  let active = 'up';
+  for (const kind of ['down', 'unknown']) {
+    if (!Array.isArray(raw[kind])) return null;
+    let last = start;
+    for (const span of raw[kind]) {
+      if (!Array.isArray(span) || span.length !== 2) return null;
+      const a = timestamp(span[0]);
+      const b = span[1] === null ? checked : timestamp(span[1]);
+      if (!(last <= a && a <= b && b <= checked)) return null;
+      if (span[1] === null) {
+        if (active !== 'up' || a !== Math.max(since, checked - 91 * DAY)) return null;
+        active = kind;
+      } else if (b > since) return null;
+      item[kind].push([a, b]);
+      last = b;
+    }
+  }
+  const intervals = [...item.down, ...item.unknown].sort(([a, b], [c, d]) => a - c || b - d);
+  if (intervals.some(([a], i) => i && intervals[i - 1][1] > a)) return null;
+  if (
+    active === 'up' &&
+    since !== (intervals.at(-1)?.[1] ?? start) &&
+    (intervals.length || since > checked - 91 * DAY)
+  )
+    return null;
+  return active === raw.state ? item : null;
+}
+
+export function parseStatus(raw) {
+  const start = timestamp(raw?.started_at);
+  const checked = timestamp(raw?.checked_at);
+  if (raw?.version !== 1 || !(start <= checked) || !raw.components) return null;
+  const items = {};
+  for (const id of ids) {
+    items[id] = parseItem(raw.components[id], start, checked);
+    if (!items[id]) return null;
+  }
+  return { start, checked, items };
+}
+
+export function parseNotice(raw) {
+  const start = timestamp(raw?.start);
+  if (
+    !Number.isFinite(start) ||
+    typeof raw.body_html !== 'string' ||
+    !Array.isArray(raw.components) ||
+    !raw.components.every((id) => ids.includes(id))
+  )
+    return null;
+  if (raw.type === 'outage') {
+    if (typeof raw.title !== 'string' || !raw.title.trim()) return null;
+    return { ...raw, start };
+  }
+  const end = timestamp(raw.end);
+  const created_at = timestamp(raw.created_at);
+  if (
+    raw.type !== 'maintenance' ||
+    !(start < end) ||
+    !Number.isFinite(created_at) ||
+    !raw.components.length
+  )
+    return null;
+  return { ...raw, start, end, created_at };
+}
+
+function summarize(states) {
+  if (states.every((s) => s === 'unknown')) return 'unknown';
+  if (states.includes('down')) return 'down';
+  if (states.includes('planned')) return 'planned';
+  return states.includes('unknown') ? 'partial' : 'up';
+}
+
+export function current(status, lastNotices, now, noticesLoadedAt = now) {
+  const notices = lastNotices ?? [];
+  const noticesFresh = lastNotices !== null && now - noticesLoadedAt <= MAX_AGE;
+  const stale = !status || now - status.checked > MAX_AGE;
+  const incidents = notices.filter((n) => n.type === 'outage').sort((a, b) => a.start - b.start);
+  const reported = new Set(incidents.flatMap((n) => n.components));
+  const upcoming = notices
+    .filter((n) => n.type !== 'outage' && n.end > now)
+    .sort((a, b) => a.start - b.start);
+  const states = {};
+  for (const id of ids) {
+    if (noticesFresh && reported.has(id)) {
+      states[id] = 'down';
+      continue;
+    }
+    const value = stale ? 'unknown' : status.items[id].state;
+    const planned =
+      noticesFresh && upcoming.some((n) => plannedStart(n) <= now && n.components.includes(id));
+    states[id] = value === 'down' && planned ? 'planned' : value;
+  }
+  const regions = groups.map((group) => {
+    const values = group.map((id) => states[id]);
+    const result = summarize(values);
+    if (result === 'partial') return 'unknown';
+    if (result === 'down' && !values.every((v) => v === 'down' || v === 'planned'))
+      return 'outageSome';
+    return result;
+  });
+  const down = ids.filter((id) => states[id] === 'down');
+  const title = noticesFresh && incidents.length ? 'down' : summarize(Object.values(states));
+  return {
+    states,
+    regions,
+    down,
+    upcoming,
+    stale,
+    incidents,
+    noticesFresh,
+    automatic: down.filter((id) => !reported.has(id)),
+    generic: noticesFresh && incidents.some((n) => !n.components.length),
+    title: !noticesFresh && title === 'up' ? 'partial' : title,
+    restUp:
+      noticesFresh &&
+      !incidents.length &&
+      down.length > 0 &&
+      down.length < ids.length &&
+      ids.every((id) => ['down', 'up'].includes(states[id])),
+  };
+}
+
+function clip(spans, from, to) {
+  return spans
+    .filter(([a, b]) => a < to && (b > from || (a === b && a === from)))
+    .map(([a, b]) => [Math.max(from, a), Math.min(to, b)]);
+}
+
+function splitDowntime(down, windows) {
+  const outages = [],
+    planned = [];
+  for (let [a, b] of down) {
+    for (const [start, end] of windows) {
+      if (end <= a || start > b || (start === b && a !== b)) continue;
+      if (a < start) outages.push([a, start]);
+      planned.push([Math.max(a, start), Math.min(b, end)]);
+      if (end >= b) {
+        a = null;
+        break;
+      }
+      a = end;
+    }
+    if (a !== null) outages.push([a, b]);
+  }
+  return { outages, planned };
+}
+
+function duration(spans) {
+  // Sum the feed's microseconds before rounding the whole period.
+  return spans.reduce((total, [a, b]) => total + Math.round((b - a) * 1000), 0) / 1000;
+}
+
+export function totals(spans) {
+  if (!spans.length) return 0;
+  return Math.ceil(duration(spans) / MINUTE) || 'less';
+}
+
+function plannedStart(n) {
+  return Math.max(n.start, n.created_at ?? n.start);
+}
+
+export function historyFor(id, status, notices, now) {
+  const today = Math.floor(now / DAY) * DAY;
+  const windows = notices
+    .filter((n) => n.type !== 'outage' && n.components.includes(id))
+    .map((n) => [plannedStart(n), n.end])
+    .filter(([a, b]) => a < b)
+    .sort(([a], [b]) => a - b);
+  const item = status?.items[id];
+  const gaps = item ? [...item.unknown] : [];
+  const stale = status && now - status.checked > MAX_AGE;
+  if (stale) gaps.push([status.checked, now]);
+  const days = Array.from({ length: 90 }, (_, i) => {
+    const date = today - (89 - i) * DAY;
+    const end = date + DAY;
+    const maintenance = clip(windows, date, end);
+    const unknown = clip(gaps, date, end);
+    const { outages, planned } = splitDowntime(clip(item?.down ?? [], date, end), maintenance);
+    const covered = status && status.start < end && date <= (stale ? now : status.checked);
+    const span = covered
+      ? duration([[Math.max(date, status.start), Math.min(end, stale ? now : status.checked)]])
+      : 0;
+    const missing = duration(unknown);
+    const fullyUnknown = unknown.length > 0 && missing >= span;
+    const measured = covered && (!fullyUnknown || outages.length > 0 || planned.length > 0);
+    let state = 'up';
+    if (outages.length) state = 'down';
+    else if (maintenance.length) state = 'planned';
+    else if (fullyUnknown) state = 'unknown';
+    else if (missing >= MINUTE) state = 'gap';
+    else if (!covered) state = 'none';
+    return { date, state, maintenance, unknown, planned, outages, measured };
+  });
+  const first = days.find((day) => day.measured);
+  return {
+    days,
+    since: first && !days.every((day) => day.measured) ? first.date : null,
+    minutes: first ? totals(days.flatMap((d) => d.outages)) : null,
+    planned: totals(days.flatMap((d) => d.planned)),
+    missing: totals(days.flatMap((d) => d.unknown)),
+  };
+}
