@@ -163,7 +163,7 @@ jobs:
         run: |
           test -s output/index.html
           test ! -L pages/next
-          rsync -a --delete --exclude=.git/ output/ pages/next/
+          rsync -a --checksum --delete --exclude=.git/ output/ pages/next/
           cd pages
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
