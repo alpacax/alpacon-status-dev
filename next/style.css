@@ -440,9 +440,6 @@ footer p {
 .up {
   background: var(--up);
 }
-.short {
-  background: linear-gradient(var(--up) 56%, var(--bg) 56% 67%, var(--down) 67%);
-}
 .down {
   background: linear-gradient(var(--down) 44%, var(--bg) 44% 56%, var(--down) 56%);
 }
@@ -462,13 +459,19 @@ footer p {
     transparent 0
   );
 }
-.gap,
 .unknown {
-  background: repeating-linear-gradient(-45deg, transparent 0 3px, var(--mut) 3px 5px), var(--none);
+  --pattern: repeating-linear-gradient(-45deg, transparent 0 3px, var(--mut) 3px 5px), var(--none);
 }
 .gap {
-  background-color: var(--up);
-  background-image: repeating-linear-gradient(45deg, transparent 0 3px, var(--none) 3px 5px);
+  --pattern: repeating-linear-gradient(45deg, transparent 0 3px, var(--none) 3px 5px), var(--up);
+}
+.gap,
+.unknown {
+  background: var(--pattern);
+}
+.short {
+  background:
+    linear-gradient(transparent 56%, var(--bg) 56% 67%, var(--down) 67%), var(--pattern, var(--up));
 }
 .bars button:focus-visible {
   outline: 2px solid var(--ink);

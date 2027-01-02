@@ -210,7 +210,8 @@ export function historyFor(id, status, notices, now, count = 90) {
     const end = date + DAY;
     const maintenance = clip(windows, date, end);
     const unknown = clip(gaps, date, end);
-    const { outages, planned } = splitDowntime(clip(item?.down ?? [], date, end), maintenance);
+    const down = clip(item?.down ?? [], date, end);
+    const { outages, planned } = splitDowntime(down, maintenance);
     const covered = status && status.start < end && date <= (stale ? now : status.checked);
     const span = covered
       ? duration([[Math.max(date, status.start), Math.min(end, stale ? now : status.checked)]])
@@ -224,7 +225,10 @@ export function historyFor(id, status, notices, now, count = 90) {
     else if (fullyUnknown) state = 'unknown';
     else if (missing >= MINUTE) state = 'gap';
     else if (!covered) state = 'none';
-    return { date, state, maintenance, unknown, planned, outages, measured };
+    let unchecked = null;
+    if (state === 'short' && missing >= MINUTE)
+      unchecked = duration([...down, ...unknown]) < span ? 'gap' : 'unknown';
+    return { date, state, unchecked, maintenance, unknown, planned, outages, measured };
   });
 
   return {

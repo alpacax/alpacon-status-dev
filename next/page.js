@@ -314,12 +314,15 @@ function renderHistory(t, states) {
     }
     record.bars.setAttribute('aria-label', record.name);
     renderTotal(record, history, t);
-    days.forEach(({ date, state }, i) => {
+    days.forEach(({ date, state, unchecked }, i) => {
       shown.add(state);
+      if (unchecked) shown.add(unchecked);
       const button = record.buttons[i];
-      const label = dateLabel(date, lang) + ' UTC: ' + t[state];
+      const description = unchecked ? t[state] + ', ' + t[unchecked].toLowerCase() : t[state];
+      const label = dateLabel(date, lang) + ' UTC: ' + description;
+      const classes = unchecked ? state + ' ' + unchecked : state;
       if (button.getAttribute('aria-label') !== label) button.setAttribute('aria-label', label);
-      if (button.className !== state) button.className = state;
+      if (button.className !== classes) button.className = classes;
       if (!button.hasAttribute('aria-pressed')) button.setAttribute('aria-pressed', 'false');
     });
   }
