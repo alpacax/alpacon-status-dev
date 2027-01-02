@@ -59,7 +59,6 @@ export const copy = {
     measured: (date) => 'Measured since ' + date + '.',
     earlier: (date) =>
       'Before ' + date + ', we checked only five of these services, about every 10 minutes.',
-    from: 'We check from the United States, so a short outage may not have reached other places.',
     zero: 'No downtime',
     duration: (m) => m + ' min down',
     missing: (m) => m + ' min not checked',
@@ -123,7 +122,6 @@ export const copy = {
     measured: (date) => date + '부터 측정했습니다.',
     earlier: (date) => date + ' 전에는 일부 서비스만 10분 정도마다 확인했습니다.',
     note: '공지는 영어로 제공하며, 시각은 UTC입니다.',
-    from: '확인은 미국에서 합니다. 짧은 장애는 다른 나라에는 없었을 수 있습니다.',
     zero: '중단 없음',
     duration: (m) => m + '분 중단',
     missing: (m) => m + '분 확인 못 함',

@@ -313,11 +313,6 @@ article time span {
   margin-right: 7px;
   vertical-align: -2px;
 }
-.from {
-  margin: 8px 0 0;
-  font-size: 14px;
-  color: var(--mut);
-}
 .notices {
   background: var(--soft);
   overflow-wrap: anywhere;
@@ -378,8 +373,7 @@ footer p {
     order: 1;
     margin-top: 8px;
   }
-  .key,
-  .from {
+  .key {
     order: 2;
   }
   .reg {
