@@ -1,4 +1,4 @@
-import { DAY, groups } from './status.js';
+import { DAY, groups, regionKeys } from './status.js';
 
 export const copy = {
   en: {
@@ -24,7 +24,11 @@ export const copy = {
     select: 'Select a day to see what happened.',
     footer: 'Your servers keep running, even when Alpacon is down',
     help: "When the service is back, the agent on each server reconnects on its own. New sessions, commands and approvals wait until then. If it's urgent, use direct SSH or your cloud provider's console, if you kept them.",
-    regions: ['United States (US1)', 'Asia Pacific (AP1)', 'Shared services'],
+    regions: {
+      us1: 'United States (US1)',
+      ap1: 'Asia Pacific (AP1)',
+      shared: 'Shared services',
+    },
     items: [
       'API',
       'Commands',
@@ -84,7 +88,11 @@ export const copy = {
     select: '날짜를 누르면 그날의 기록을 볼 수 있습니다.',
     footer: 'Alpacon이 멈춰도 고객님의 서버는 멈추지 않습니다',
     help: '서비스가 복구되면 서버의 에이전트가 자동으로 다시 연결합니다. 새 세션과 명령, 승인은 복구된 뒤에 처리됩니다. 급할 때는 따로 남겨 둔 SSH나 클라우드 콘솔로 접속하세요.',
-    regions: ['미국(US1)', '아시아 태평양(AP1)', '공통 서비스'],
+    regions: {
+      us1: '미국(US1)',
+      ap1: '아시아 태평양(AP1)',
+      shared: '공통 서비스',
+    },
     items: [
       'API',
       '명령 실행',
@@ -125,6 +133,7 @@ export const copy = {
 };
 
 export const regionOf = (id) => groups.findIndex((group) => group.includes(id));
+export const regionName = (region, lang) => copy[lang].regions[regionKeys[region]];
 export function itemName(id, lang, sentence = false) {
   const region = regionOf(id);
   const t = copy[lang];
@@ -139,9 +148,9 @@ export function outageSubject(down, lang) {
   const names = down.map((id) => itemName(id, lang, true));
   const subject = names.length > 2 ? t.several : names.join(lang === 'en' ? ' and ' : ', ');
   if (region === 2) return subject;
-  if (lang === 'en') return subject + ' in ' + t.regions[region];
+  if (lang === 'en') return subject + ' in ' + regionName(region, lang);
   const wordJoiner = String.fromCodePoint(0x2060);
-  return t.regions[region] + wordJoiner + '의 ' + subject;
+  return regionName(region, lang) + wordJoiner + '의 ' + subject;
 }
 export function heading({ title, down, generic, noticeTitle }, lang) {
   const t = copy[lang];
@@ -180,7 +189,7 @@ export function maintenanceTitle({ components }) {
   return [
     ...new Set(
       components.map((id) =>
-        regionOf(id) === 2 ? itemName(id, 'en') : copy.en.regions[regionOf(id)],
+        regionOf(id) === 2 ? itemName(id, 'en') : regionName(regionOf(id), 'en'),
       ),
     ),
   ].join(', ');

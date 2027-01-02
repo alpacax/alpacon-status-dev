@@ -6,6 +6,7 @@ import {
   interval,
   maintenanceTitle,
   itemName,
+  regionName,
   regionOf,
   dateLabel,
   dateTime,
@@ -62,7 +63,7 @@ function renderHeader(result, t) {
       region.dataset.state = state;
       const label = element('span', t[state]);
       label.prepend(element('i'));
-      region.append(element('strong', t.regions[i]), label);
+      region.append(element('strong', regionName(i, lang)), label);
       return region;
     }),
   );
@@ -103,7 +104,7 @@ function renderNotices(result, t) {
   const outages = result.incidents.map((n) => [n.title, n.body_html, dateTime(n.start, lang)]);
   for (const id of result.automatic) {
     const region = regionOf(id);
-    const name = itemName(id, 'en') + (region === 2 ? '' : ' in ' + copy.en.regions[region]);
+    const name = itemName(id, 'en') + (region === 2 ? '' : ' in ' + regionName(region, 'en'));
     outages.push([name, '', t.since(dateTime(status.items[id].since, lang, false))]);
   }
   const maintenance = result.upcoming.map((n) => [
@@ -298,14 +299,14 @@ function renderHistory(t, states) {
   const rebuild = rows.get(ids[0])?.buttons.length !== count;
   const focused = rebuild && document.activeElement.closest('.row')?.id;
   if (rebuild) setupRows(count);
-  document.querySelectorAll('#rows h3').forEach((el, i) => setText(el, t.regions[i]));
+  document.querySelectorAll('#rows h3').forEach((el, i) => setText(el, regionName(i, lang)));
   for (const id of ids) {
     const record = rows.get(id);
     const history = historyFor(id, lastStatus, notices ?? [], now, count);
     const { days } = history;
     record.days = days;
     const name = itemName(id, lang);
-    record.name = t.regions[regionOf(id)] + ' ' + name;
+    record.name = regionName(regionOf(id), lang) + ' ' + name;
     const state = states[id];
     record.label.replaceChildren(name);
     if (state !== 'up') {

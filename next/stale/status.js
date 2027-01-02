@@ -3,6 +3,8 @@ export const groups = [
   ['ap1-api', 'ap1-commands', 'ap1-sessions'],
   ['console', 'ai', 'packages', 'docs', 'website'],
 ];
+// Names are looked up by these keys, so a cached copy.js can't label one region as another.
+export const regionKeys = ['us1', 'ap1', 'shared'];
 export const ids = groups.flat();
 export const DAY = 86_400_000;
 const MINUTE = 60_000;
