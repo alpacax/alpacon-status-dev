@@ -1,4 +1,4 @@
-import { groups } from './status.js';
+import { DAY, groups } from './status.js';
 
 export const copy = {
   en: {
@@ -10,12 +10,21 @@ export const copy = {
     unknownLine: "We can't load our checks, so we don't know Alpacon's current state.",
     rest: 'Everything else is working.',
     checked: 'Last checked',
-    history: 'Last 90 days',
+    history: (days) => 'Last ' + days + ' days',
+    ago: (days) => days + ' days ago',
+    today: 'Today',
+    short: 'Short outage',
+    shortKey: 'Short outage (under 30 min)',
+    underMinute: ' (under a minute)',
+    inProgress: 'In progress',
+    upcoming: 'Upcoming',
+    since: (time) => 'Since ' + time,
+    minutes: (m) => (m === 'less' ? 'Less than 1 min' : m + ' min'),
     historyError: "We can't load the history right now.",
     select: 'Select a day to see what happened.',
     footer: 'Your servers keep running, even when Alpacon is down',
     help: "When the service is back, the agent on each server reconnects on its own. New sessions, commands and approvals wait until then. If it's urgent, use direct SSH or your cloud provider's console, if you kept them.",
-    regions: ['Asia Pacific (AP1)', 'United States (US1)', 'All regions'],
+    regions: ['Asia Pacific (AP1)', 'United States (US1)', 'Shared services'],
     items: [
       'API',
       'Commands',
@@ -42,7 +51,7 @@ export const copy = {
     next: 'Next day',
     noticeError: "We can't load maintenance and outage notices right now.",
     lastLoaded: (time) => 'Last loaded ' + time + '.',
-    measured: (date) => '(measured since ' + date + ')',
+    measured: (date) => 'Measured since ' + date + '.',
     zero: 'No downtime',
     duration: (m) => m + ' min down',
     missing: (m) => m + ' min not checked',
@@ -57,12 +66,21 @@ export const copy = {
     unknownLine: '확인 결과를 불러오지 못해 Alpacon의 지금 상태를 알 수 없습니다.',
     rest: '다른 기능은 정상입니다.',
     checked: '마지막 확인',
-    history: '최근 90일',
+    history: (days) => '최근 ' + days + '일',
+    ago: (days) => days + '일 전',
+    today: '오늘',
+    short: '짧은 장애',
+    shortKey: '짧은 장애(30분 미만)',
+    underMinute: '(1분 미만)',
+    inProgress: '진행 중',
+    upcoming: '예정',
+    since: (time) => time + '부터',
+    minutes: (m) => (m === 'less' ? '1분 미만' : m + '분'),
     historyError: '지금은 기록을 불러올 수 없습니다.',
     select: '날짜를 누르면 그날의 기록을 볼 수 있습니다.',
     footer: 'Alpacon이 멈춰도 고객님의 서버는 멈추지 않습니다',
     help: '서비스가 복구되면 서버의 에이전트가 자동으로 다시 연결합니다. 새 세션과 명령, 승인은 복구된 뒤에 처리됩니다. 급할 때는 따로 남겨 둔 SSH나 클라우드 콘솔로 접속하세요.',
-    regions: ['아시아 태평양(AP1)', '미국(US1)', '모든 리전'],
+    regions: ['아시아 태평양(AP1)', '미국(US1)', '공통 서비스'],
     items: [
       'API',
       '명령 실행',
@@ -89,7 +107,7 @@ export const copy = {
     next: '다음 날짜',
     noticeError: '지금은 점검과 장애 공지를 불러올 수 없습니다.',
     lastLoaded: (time) => '마지막으로 불러온 시각은 ' + time + '입니다.',
-    measured: (date) => '(' + date + '부터 측정)',
+    measured: (date) => date + '부터 측정했습니다.',
     note: '공지는 영어로 제공하며, 시각은 UTC입니다.',
     zero: '중단 없음',
     duration: (m) => m + '분 중단',
@@ -118,16 +136,24 @@ export function outageSubject(down, lang) {
   const wordJoiner = String.fromCodePoint(0x2060);
   return t.regions[region] + wordJoiner + '의 ' + subject;
 }
-export function heading({ title, down, generic }, lang) {
+export function heading({ title, down, generic, noticeTitle }, lang) {
   const t = copy[lang];
   if (title !== 'down') return t[title + 'Title'];
+  if (noticeTitle && lang === 'en') return noticeTitle;
   if (generic || new Set(down.map(regionOf)).size > 1) return t.multiple;
   const subject = outageSubject(down, lang);
   return lang === 'en' ? 'Outage: ' + subject : subject + '에 장애가 발생했습니다';
 }
 export function dateLabel(ms, lang, year = false) {
   const d = new Date(ms);
-  if (lang === 'ko') return d.getUTCMonth() + 1 + '월 ' + d.getUTCDate() + '일';
+  if (lang === 'ko')
+    return (
+      (year ? d.getUTCFullYear() + '년 ' : '') +
+      (d.getUTCMonth() + 1) +
+      '월 ' +
+      d.getUTCDate() +
+      '일'
+    );
   return d.toLocaleDateString('en-US', {
     timeZone: 'UTC',
     month: 'long',
@@ -137,30 +163,32 @@ export function dateLabel(ms, lang, year = false) {
 }
 export const clock = (ms) => new Date(ms).toISOString().slice(11, 16);
 
-export function dateTime(ms, lang) {
-  return dateLabel(ms, lang, true) + (lang === 'ko' ? ' ' : ', ') + clock(ms) + ' UTC';
+export function dateTime(ms, lang, year = true) {
+  return (
+    dateLabel(ms, lang, year && lang === 'en') + (lang === 'ko' ? ' ' : ', ') + clock(ms) + ' UTC'
+  );
 }
 
-export function maintenanceTitle({ components, start, end }) {
-  const names = [
+export function maintenanceTitle({ components }) {
+  return [
     ...new Set(
       components.map((id) =>
         regionOf(id) === 2 ? itemName(id, 'en') : copy.en.regions[regionOf(id)],
       ),
     ),
-  ];
-  const day = dateLabel(start, 'en');
-  const last = dateLabel(end, 'en');
-  return (
-    'Planned maintenance: ' +
-    names.join(', ') +
-    ', ' +
-    day +
-    ', ' +
-    clock(start) +
-    '–' +
-    (day === last ? '' : last + ', ') +
-    clock(end) +
-    ' UTC'
-  );
+  ].join(', ');
+}
+
+export function interval(start, end, lang) {
+  const first = clock(start);
+  const last = end > start && end % DAY === 0 ? '24:00' : clock(end);
+  return first === last ? first + copy[lang].underMinute : first + '–' + last;
+}
+
+export function maintenanceTime({ start, end }, lang) {
+  const separator = lang === 'ko' ? ' ' : ', ';
+  const day = dateLabel(start, lang) + separator;
+  if (Math.floor(start / DAY) === Math.floor(end / DAY))
+    return day + interval(start, end, lang) + ' UTC';
+  return day + clock(start) + '–' + dateTime(end, lang, false);
 }

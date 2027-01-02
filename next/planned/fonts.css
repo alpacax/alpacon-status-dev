@@ -16,7 +16,7 @@
   font-weight: 400;
   font-display: swap;
   src: url(fonts/Pretendard-Regular.subset.82.woff2) format('woff2');
-  unicode-range: U+CDB0;
+  unicode-range: U+C9E7, U+CDB0;
 }
 @font-face {
   font-family: Pretendard;
@@ -53,9 +53,9 @@
   font-display: swap;
   src: url(fonts/Pretendard-Regular.subset.88.woff2) format('woff2');
   unicode-range:
-    U+AC01, U+AC1D, U+ACB0, U+AE09, U+B0A0, U+B204, U+B2D8, U+B4E0, U+B54C, U+B974, U+BA70, U+BD88,
-    U+C0C8, U+C158, U+C18D, U+C1A1, U+C54A, U+C560, U+C5C8, U+C628, U+C62C, U+C810, U+D074, U+D3C9,
-    U+D544, U+D588, U+D648, U+D655;
+    U+AC01, U+AC1D, U+ACB0, U+AE09, U+B0A0, U+B204, U+B298, U+B2D8, U+B4E0, U+B54C, U+B974, U+BA70,
+    U+BD88, U+C0C8, U+C158, U+C18D, U+C1A1, U+C54A, U+C560, U+C5C8, U+C628, U+C62C, U+C810, U+D074,
+    U+D3C9, U+D544, U+D588, U+D648, U+D655;
 }
 @font-face {
   font-family: 'Pretendard Variable';
@@ -63,9 +63,10 @@
   font-display: swap;
   src: url(fonts/PretendardVariable.subset.89.woff2) format('woff2');
   unicode-range:
-    U+AC80, U+AD6D, U+ADFC, U+AE08, U+B0A8, U+B2A5, U+B2E8, U+B370, U+B418, U+B41C, U+B824, U+B978,
-    U+BC1C, U+BC84, U+BCF5, U+BD84, U+C0DD, U+C124, U+C2E4, U+C54C, U+C591, U+C5C5, U+C5C6, U+C608,
-    U+C6D4, U+C800, U+CC98, U+CD5C, U+CD94, U+D0DC, U+D30C, U+D398, U+D560, U+D568, U+D589;
+    U+AC80, U+AD6D, U+ADFC, U+AE08, U+B0A8, U+B144, U+B2A5, U+B2E8, U+B370, U+B418, U+B41C, U+B824,
+    U+B978, U+BC1C, U+BC84, U+BCF5, U+BD84, U+C0DD, U+C124, U+C2E4, U+C54C, U+C591, U+C5C5, U+C5C6,
+    U+C608, U+C6D4, U+C800, U+CC98, U+CD5C, U+CD94, U+D0DC, U+D1B5, U+D30C, U+D398, U+D560, U+D568,
+    U+D589;
 }
 @font-face {
   font-family: 'Pretendard Variable';

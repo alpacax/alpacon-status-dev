@@ -2,13 +2,13 @@ import { serverTime } from './clock.js';
 import {
   copy,
   heading,
-  outageSubject,
+  maintenanceTime,
+  interval,
   maintenanceTitle,
   itemName,
   regionOf,
   dateLabel,
   dateTime,
-  clock,
 } from './copy.js';
 import {
   groups,
@@ -47,10 +47,13 @@ let status = null,
   selected = null;
 let noticeKey = '';
 const rows = new Map();
+const phone = matchMedia('(max-width: 800px)');
 
 function renderHeader(result, t) {
   $('.now').dataset.state = result.title;
   setText($('h1'), heading(result, lang));
+  setText($('#notice-title'), lang === 'ko' ? (result.noticeTitle ?? '') : '');
+  $('#reg').hidden = !result.regions.length;
   setText($('#message'), result.title === 'unknown' ? t.unknownLine : result.restUp ? t.rest : '');
   setText($('#checked'), lastStatus ? t.checked + ' ' + dateTime(lastStatus.checked, lang) : '');
   $('#reg').replaceChildren(
@@ -99,15 +102,16 @@ function allowedBody(html) {
 function renderNotices(result, t) {
   const outages = result.incidents.map((n) => [n.title, n.body_html, dateTime(n.start, lang)]);
   for (const id of result.automatic) {
-    const since = status.items[id].down.at(-1)[0];
-    const day =
-      Math.floor(since / DAY) === Math.floor(now / DAY) ? '' : dateLabel(since, 'en') + ', ';
-    outages.push([
-      'Ongoing outage: ' + outageSubject([id], 'en') + ', since ' + day + clock(since) + ' UTC',
-      '',
-    ]);
+    const region = regionOf(id);
+    const name = itemName(id, 'en') + (region === 2 ? '' : ' in ' + copy.en.regions[region]);
+    outages.push([name, '', t.since(dateTime(status.items[id].since, lang, false))]);
   }
-  const maintenance = result.upcoming.map((n) => [maintenanceTitle(n), n.body_html]);
+  const maintenance = result.upcoming.map((n) => [
+    maintenanceTitle(n),
+    n.body_html,
+    maintenanceTime(n, lang),
+    n.start <= now ? t.inProgress : t.upcoming,
+  ]);
   let warning = '';
   if (noticeError || !result.noticesFresh) {
     warning = t.noticeError;
@@ -132,15 +136,14 @@ function renderNotices(result, t) {
     section.className = 'in';
     section.append(element('h2', title));
     if (t.note) section.append(element('p', t.note));
-    for (const [name, html, start] of items) {
+    for (const [name, html, when, phase] of items) {
       const article = element('article');
       article.lang = 'en';
       article.append(element('h3', name));
-      if (start) {
-        const time = element('time', start);
-        time.lang = lang;
-        article.append(time);
-      }
+      const time = element('time', when);
+      time.lang = lang;
+      if (phase) time.prepend(element('span', phase), ' ');
+      article.append(time);
       article.append(allowedBody(html));
       section.append(article);
     }
@@ -149,7 +152,8 @@ function renderNotices(result, t) {
   $('#announcements').replaceChildren(...(container.childElementCount ? [container] : []));
 }
 
-function setupRows() {
+function setupRows(count) {
+  $('#rows').replaceChildren();
   for (const group of groups) {
     $('#rows').append(element('h3'));
     for (const id of group) {
@@ -159,12 +163,14 @@ function setupRows() {
       const bars = element('div');
       bars.setAttribute('role', 'group');
       bars.className = 'bars';
-      const buttons = Array.from({ length: 90 }, (_, index) => {
+      const buttons = Array.from({ length: count }, (_, index) => {
         const button = element('button');
-        button.tabIndex = index === 89 ? 0 : -1;
+        button.tabIndex = index === count - 1 ? 0 : -1;
         button.addEventListener('click', () => select(id, index));
         button.addEventListener('keydown', (event) => {
-          const next = { ArrowLeft: index - 1, ArrowRight: index + 1, Home: 0, End: 89 }[event.key];
+          const next = { ArrowLeft: index - 1, ArrowRight: index + 1, Home: 0, End: count - 1 }[
+            event.key
+          ];
           if (typeof next !== 'number') return;
           event.preventDefault();
           if (buttons[next]) select(id, next);
@@ -183,8 +189,6 @@ function setupRows() {
 
 function select(id, index, focus = true) {
   const row = rows.get(id);
-  row.bars.querySelector('[tabindex="0"]').tabIndex = -1;
-  row.buttons[index].tabIndex = 0;
   if (focus) row.buttons[index].focus();
   selected = { id, date: row.days[index].date };
   renderDetail(copy[lang]);
@@ -197,13 +201,8 @@ function durationLabel(minutes, t) {
 }
 
 function renderTotal(record, history, t) {
-  const { minutes, planned, missing, since } = history;
+  const { minutes, planned, missing } = history;
   const total = element('span', durationLabel(minutes, t));
-  if (since !== null) {
-    const measured = element('span', t.measured(dateLabel(since, lang)));
-    measured.className = 'measured';
-    total.append(lang === 'ko' ? '' : ' ', measured);
-  }
   const lines = [total];
   if (missing) lines.push(element('small', t.missing(missing === 'less' ? '< 1' : missing)));
   if (planned) lines.push(element('small', t.planned + ' · ' + durationLabel(planned, t)));
@@ -211,8 +210,30 @@ function renderTotal(record, history, t) {
   record.total.classList.toggle('d', !!minutes);
 }
 
-function times(spans) {
-  return spans.map(([start, end]) => clock(start) + '–' + clock(end)).join(', ') + ' UTC.';
+function detailContent(record, day, t) {
+  const block = element('div');
+  const name = element('span', record.name + ', ');
+  name.className = 'sr-only';
+  block.append(name, element('strong', dateLabel(day.date, lang) + ' UTC'));
+  function add(label, spans) {
+    if (!spans.length) return;
+    const times = spans.map(([a, b]) => interval(a, b, lang)).join(', ');
+    const minutes = totals(spans, true);
+    const line = element(
+      'p',
+      label ? label + ' · ' + t.minutes(minutes) : durationLabel(minutes, t),
+    );
+    line.append(' ', element('span', times));
+    block.append(line);
+  }
+  add(t.down, day.outages);
+  add(t.planned, day.maintenance);
+  add(null, day.planned);
+  add(t.unknown, day.unknown);
+  if (day.unknown.length) block.append(element('p', t.explanation));
+  if (!day.outages.length && !day.maintenance.length && !day.unknown.length)
+    block.append(element('p', day.state === 'up' ? t.up + ' · ' + t.zero : t[day.state]));
+  return block;
 }
 
 function renderDetail(t) {
@@ -227,32 +248,16 @@ function renderDetail(t) {
     selected = null;
     return;
   }
+  record.bars.querySelector('[tabindex="0"]').tabIndex = -1;
+  button.tabIndex = 0;
   button.setAttribute('aria-pressed', 'true');
   const day = record.days[index];
-  const lines = [dateLabel(day.date, lang) + ' UTC, ' + record.name + ':'];
-  if (day.outages.length)
-    lines.push(t.down + '.', times(day.outages), durationLabel(totals(day.outages), t) + '.');
-  if (day.maintenance.length) {
-    lines.push(t.planned + '.', times(day.maintenance));
-    if (day.planned.length)
-      lines.push(t.down + '.', times(day.planned), durationLabel(totals(day.planned), t) + '.');
-  }
-  if (day.unknown.length) {
-    const minutes = totals(day.unknown);
-    lines.push(
-      (day.state === 'gap' ? t.gap : t.unknown) + '.',
-      times(day.unknown),
-      t.missing(minutes === 'less' ? '< 1' : minutes) + '.',
-      t.explanation,
-    );
-  }
-  if (lines.length === 1)
-    lines.push(day.state === 'up' ? t.up + '. ' + t.zero + '.' : t[day.state]);
-  const detail = $('#say') ?? element('p');
+  const content = detailContent(record, day, t);
+  const detail = $('#say') ?? element('div');
   detail.id = 'say';
   detail.setAttribute('role', 'status');
   if (detail.parentNode !== record.row) record.row.append(detail);
-  setText(detail, lines.join(' '));
+  if (!content.isEqualNode(detail.firstChild)) detail.replaceChildren(content);
   let controls = $('.day-controls');
   if (!controls) {
     controls = element('div');
@@ -275,24 +280,42 @@ function renderDetail(t) {
   next.disabled = index === record.days.length - 1;
 }
 
-function renderHistory(t) {
+function renderHistory(t, states) {
+  const count = phone.matches ? 30 : 90;
+  setText($('#period'), t.history(count));
+  $('meta[name=description]').content = t.name + '. ' + t.history(count);
   $('#history-error').hidden = !!lastStatus;
   $('#history').hidden = !lastStatus;
-  $('[data-t="select"]').hidden = !lastStatus;
+  $('#instruction').hidden = !lastStatus;
   if (!lastStatus) return;
-  if (!rows.size) setupRows();
+  const firstDay = (Math.floor(now / DAY) - count + 1) * DAY;
+  const start = lastStatus.start;
+  const measured = start > firstDay ? t.measured(dateLabel(start, lang, true)) + ' ' : '';
+  setText($('#instruction'), measured + t.select);
+  setText($('#ago'), t.ago(count));
+  const shown = new Set();
+  const rebuild = rows.get(ids[0])?.buttons.length !== count;
+  const focused = rebuild && document.activeElement.closest('.row')?.id;
+  if (rebuild) setupRows(count);
   document.querySelectorAll('#rows h3').forEach((el, i) => setText(el, t.regions[i]));
   for (const id of ids) {
     const record = rows.get(id);
-    const history = historyFor(id, lastStatus, notices ?? [], now);
+    const history = historyFor(id, lastStatus, notices ?? [], now, count);
     const { days } = history;
     record.days = days;
     const name = itemName(id, lang);
     record.name = t.regions[regionOf(id)] + ' ' + name;
-    setText(record.label, name);
+    const state = states[id];
+    record.label.replaceChildren(name);
+    if (state !== 'up') {
+      const badge = element('span', t[state]);
+      badge.dataset.state = state;
+      record.label.append(badge);
+    }
     record.bars.setAttribute('aria-label', record.name);
     renderTotal(record, history, t);
     days.forEach(({ date, state }, i) => {
+      shown.add(state);
       const button = record.buttons[i];
       const label = dateLabel(date, lang) + ' UTC: ' + t[state];
       if (button.getAttribute('aria-label') !== label) button.setAttribute('aria-label', label);
@@ -300,7 +323,10 @@ function renderHistory(t) {
       if (!button.hasAttribute('aria-pressed')) button.setAttribute('aria-pressed', 'false');
     });
   }
+  renderLegend(t, shown);
   renderDetail(t);
+  if (focused)
+    rows.get(focused).bars.querySelector('[tabindex="0"]').focus({ preventScroll: true });
 }
 
 function render() {
@@ -308,7 +334,7 @@ function render() {
   const result = current(status, notices, now, noticesLoadedAt);
   renderHeader(result, t);
   renderNotices(result, t);
-  renderHistory(t);
+  renderHistory(t, result.states);
 }
 
 function language(next) {
@@ -320,18 +346,22 @@ function language(next) {
   document.documentElement.lang = lang;
   document.body.className = lang;
   document.title = t.name;
-  $('meta[name=description]').content = t.name + '. ' + t.history;
   for (const el of document.querySelectorAll('[data-t]')) setText(el, t[el.dataset.t]);
   for (const button of document.querySelectorAll('.lang button'))
     button.setAttribute('aria-pressed', button.lang === lang);
+}
+
+function renderLegend(t, shown) {
   $('#key').replaceChildren(
-    ...['up', 'down', 'planned', 'gap', 'unknown', 'none'].map((state) => {
-      const entry = element('span', t[state]);
-      const swatch = element('i');
-      swatch.className = state;
-      entry.prepend(swatch);
-      return entry;
-    }),
+    ...['up', 'short', 'down', 'planned', 'gap', 'unknown', 'none']
+      .filter((state) => shown.has(state))
+      .map((state) => {
+        const entry = element('span', state === 'short' ? t.shortKey : t[state]);
+        const swatch = element('i');
+        swatch.className = state;
+        entry.prepend(swatch);
+        return entry;
+      }),
   );
 }
 
@@ -389,6 +419,7 @@ async function refresh() {
 }
 
 language(lang);
+phone.addEventListener('change', render);
 for (const button of document.querySelectorAll('.lang button'))
   button.onclick = () => {
     language(button.lang);

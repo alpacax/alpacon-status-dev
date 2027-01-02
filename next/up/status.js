@@ -124,16 +124,19 @@ export function current(status, lastNotices, now, noticesLoadedAt = now) {
   });
   const down = ids.filter((id) => states[id] === 'down');
   const title = noticesFresh && incidents.length ? 'down' : summarize(Object.values(states));
+  const generic = incidents.some((n) => !n.components.length);
   return {
     states,
-    regions,
+    regions: generic ? [] : regions,
     down,
     upcoming,
     stale,
     incidents,
     noticesFresh,
     automatic: down.filter((id) => !reported.has(id)),
-    generic: noticesFresh && incidents.some((n) => !n.components.length),
+    generic: noticesFresh && generic,
+    noticeTitle:
+      noticesFresh && generic && incidents.length === 1 && !down.length ? incidents[0].title : null,
     title: !noticesFresh && title === 'up' ? 'partial' : title,
     restUp:
       noticesFresh &&
@@ -174,28 +177,36 @@ function duration(spans) {
   return spans.reduce((total, [a, b]) => total + Math.round((b - a) * 1000), 0) / 1000;
 }
 
-export function totals(spans) {
+export function totals(spans, showSubminute = false) {
   if (!spans.length) return 0;
-  return Math.ceil(duration(spans) / MINUTE) || 'less';
+  const elapsed = duration(spans);
+  if (showSubminute && elapsed < MINUTE) return 'less';
+  return Math.ceil(elapsed / MINUTE) || 'less';
 }
 
 function plannedStart(n) {
   return Math.max(n.start, n.created_at ?? n.start);
 }
 
-export function historyFor(id, status, notices, now) {
+export function historyFor(id, status, notices, now, count = 90) {
   const today = Math.floor(now / DAY) * DAY;
-  const windows = notices
+  const intervals = notices
     .filter((n) => n.type !== 'outage' && n.components.includes(id))
     .map((n) => [plannedStart(n), n.end])
     .filter(([a, b]) => a < b)
     .sort(([a], [b]) => a - b);
+  const windows = [];
+  for (const [start, end] of intervals) {
+    const last = windows.at(-1);
+    if (last && start < last[1]) last[1] = Math.max(last[1], end);
+    else windows.push([start, end]);
+  }
   const item = status?.items[id];
   const gaps = item ? [...item.unknown] : [];
   const stale = status && now - status.checked > MAX_AGE;
   if (stale) gaps.push([status.checked, now]);
-  const days = Array.from({ length: 90 }, (_, i) => {
-    const date = today - (89 - i) * DAY;
+  const days = Array.from({ length: count }, (_, i) => {
+    const date = today - (count - 1 - i) * DAY;
     const end = date + DAY;
     const maintenance = clip(windows, date, end);
     const unknown = clip(gaps, date, end);
@@ -208,18 +219,17 @@ export function historyFor(id, status, notices, now) {
     const fullyUnknown = unknown.length > 0 && missing >= span;
     const measured = covered && (!fullyUnknown || outages.length > 0 || planned.length > 0);
     let state = 'up';
-    if (outages.length) state = 'down';
+    if (outages.length) state = duration(outages) < 30 * MINUTE ? 'short' : 'down';
     else if (maintenance.length) state = 'planned';
     else if (fullyUnknown) state = 'unknown';
     else if (missing >= MINUTE) state = 'gap';
     else if (!covered) state = 'none';
     return { date, state, maintenance, unknown, planned, outages, measured };
   });
-  const first = days.find((day) => day.measured);
+
   return {
     days,
-    since: first && !days.every((day) => day.measured) ? first.date : null,
-    minutes: first ? totals(days.flatMap((d) => d.outages)) : null,
+    minutes: days.some((day) => day.measured) ? totals(days.flatMap((d) => d.outages)) : null,
     planned: totals(days.flatMap((d) => d.planned)),
     missing: totals(days.flatMap((d) => d.unknown)),
   };
