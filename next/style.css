@@ -32,7 +32,6 @@ body {
     Pretendard,
     system-ui,
     sans-serif;
-  font-variant-numeric: tabular-nums;
 }
 body.ko {
   word-break: keep-all;
@@ -224,6 +223,10 @@ article time span {
 article time span {
   background: var(--bg);
   margin-right: 4px;
+}
+.row em,
+#say p span {
+  font-variant-numeric: tabular-nums;
 }
 .row em {
   font-style: normal;
@@ -455,7 +458,7 @@ footer p {
 .none {
   background: linear-gradient(
     transparent calc(50% - 1px),
-    var(--mut) 0 calc(50% + 1px),
+    var(--none) 0 calc(50% + 1px),
     transparent 0
   );
 }

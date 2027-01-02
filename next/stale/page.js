@@ -205,7 +205,7 @@ function renderTotal(record, history, t) {
   const total = element('span', durationLabel(minutes, t));
   const lines = [total];
   if (missing) lines.push(element('small', t.missing(missing === 'less' ? '< 1' : missing)));
-  if (planned) lines.push(element('small', t.planned + ' · ' + durationLabel(planned, t)));
+  if (planned) lines.push(element('small', t.plannedTotal(durationLabel(planned, t))));
   record.total.replaceChildren(...lines);
   record.total.classList.toggle('d', !!minutes);
 }
